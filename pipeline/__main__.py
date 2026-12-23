@@ -20,23 +20,30 @@ def read_yaml(path):
 def run(root, region_id, offline=False):
     region = read_yaml(root / "config/regions" / f"{region_id}.yaml")
     if region["grid"] != {"crs": "EPSG:3035", "resolution_m": 100}:
-        raise ValueError("Version 0.1 erwartet ein 100-m-Raster in EPSG:3035.")
+        raise ValueError("Der Atlas erwartet ein 100-m-Raster in EPSG:3035.")
     census = read_yaml(root / "config/sources/zensus2022.yaml")
     raw = root / "data/raw"
     boundary_path, boundary_source = acquire(region["boundary"], raw, offline)
     grid, boundary = build_grid(boundary_path)
     sources, observations = {}, {}
-    for indicator, config in census["indicators"].items():
+    common_metadata = {key: census[key] for key in ("reference_date", "attribution", "license", "license_url")}
+    for dataset, config in census["datasets"].items():
         path, source = acquire(config, raw, offline)
-        sources[indicator] = {
-            **source, **{key: census[key] for key in ("reference_date", "attribution", "license", "license_url")},
-        }
-        observations[indicator] = load_observations(path, config, grid)
-        print(f"{indicator}: {len(observations[indicator]):,} Beobachtungen")
+        dataset_values = load_observations(path, config, grid)
+        metadata = {key: value for key, value in source.items() if key != "indicators"}
+        for indicator, values in dataset_values.items():
+            if indicator in sources:
+                raise ValueError(f"Doppelte Indikator-ID: {indicator}")
+            sources[indicator] = {
+                **common_metadata, **metadata, **source["indicators"][indicator],
+                "numeric_count": sum(value is not None for value, _ in values.values()),
+            }
+            observations[indicator] = values
+        print(f"{dataset}: {len(next(iter(dataset_values.values()))):,} Quellzeilen")
     processed = root / "data/processed" / region_id
     cells = write_mart(processed, grid, boundary, region, sources, observations, census["reference_date"])
     catalog = {
-        "schema_version": 1,
+        "schema_version": 2,
         "region": {key: region[key] for key in ("region_id", "name", "ags")},
         "bounds": boundary.to_crs(4326).total_bounds.tolist(),
         "cell_count": len(cells),

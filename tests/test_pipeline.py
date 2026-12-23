@@ -1,5 +1,6 @@
 import csv
 from io import TextIOWrapper
+import json
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -65,12 +66,16 @@ def test_reject_duplicate_source_ids(tmp_path):
         archive.writestr("test.csv", "GITTER_ID_100m;x_mp_100m;y_mp_100m;Einwohner\n" +
                          f"{grid.grid_id.iloc[0]};4321050;3210050;5\n" * 2)
     with pytest.raises(ValueError, match="Doppelte"):
-        load_observations(path, {"member": "test.csv", "column": "Einwohner", "precision": 0}, grid)
+        load_observations(path, {
+            "member": "test.csv", "precision": 0, "indicators": {"population": {"column": "Einwohner"}},
+        }, grid)
 
 
 def test_real_import_and_repeatability(tmp_path):
     raw = ROOT / "data/raw"
-    required = ("osnabrueck.geojson", "population.zip", "average_age.zip")
+    census = yaml.safe_load((ROOT / "config/sources/zensus2022.yaml").read_text())
+    datasets = census["datasets"]
+    required = ("osnabrueck.geojson", *(source["filename"] for source in datasets.values()))
     if not all((raw / name).is_file() for name in required):
         pytest.skip("Für den Integrationstest zuerst die Datenpipeline ausführen.")
     (tmp_path / "config").symlink_to(ROOT / "config", target_is_directory=True)
@@ -93,17 +98,41 @@ def test_real_import_and_repeatability(tmp_path):
     assert (grid.geometry.area == 10000).all()
     assert bridge.area_share.between(0, 1, inclusive="right").all()
     assert (bridge.area_share < 1).any()
-    assert (output / "cells.geojson").stat().st_size < 6_000_000
+    assert (output / "cells.geojson").stat().st_size < 8_000_000
 
-    census = yaml.safe_load((ROOT / "config/sources/zensus2022.yaml").read_text())
-    for indicator, source in census["indicators"].items():
-        subset = facts[facts.indicator_id == indicator].set_index("grid_id")
+    web_cells = {
+        feature["id"]: feature["properties"]
+        for feature in json.loads(first["cells.geojson"])["features"]
+    }
+    expected_rows = {
+        "population": 4138, "average_age": 4138, "age_groups": 4138,
+        "average_household_size": 3705, "household_sizes": 3699, "family_types": 3355,
+    }
+    assert facts.indicator_id.nunique() == 30
+    for dataset, source in datasets.items():
+        ids = set(grid.grid_id)
         with ZipFile(raw / source["filename"]) as archive, archive.open(source["member"]) as member:
-            expected = {
-                row["GITTER_ID_100m"]: float(row[source["column"]].replace(",", "."))
+            rows = {
+                row["GITTER_ID_100m"]: row
                 for row in csv.DictReader(TextIOWrapper(member, encoding="utf-8-sig"), delimiter=";")
-                if row["GITTER_ID_100m"] in subset.index
+                if row["GITTER_ID_100m"] in ids
             }
-        assert len(expected) == 4138
-        assert subset.value.dropna().to_dict() == expected
-        assert subset.loc[~subset.index.isin(expected), "quality_status"].eq("missing").all()
+        assert len(rows) == expected_rows[dataset]
+        for indicator, item in source["indicators"].items():
+            subset = facts[facts.indicator_id == indicator].set_index("grid_id")
+            published = {}
+            statuses = {}
+            for identifier, row in rows.items():
+                raw_value = row[item["column"]]
+                if raw_value == "–":
+                    statuses[identifier] = "zero_or_perturbed"
+                else:
+                    published[identifier] = float(raw_value.replace(",", "."))
+                    if row.get("werterlaeuternde_Zeichen") == "KLAMMERN":
+                        statuses[identifier] = "uncertain"
+            assert subset.value.dropna().to_dict() == published
+            assert subset.loc[~subset.index.isin(rows), "quality_status"].eq("missing").all()
+            assert subset[subset.quality_status.isin(["uncertain", "zero_or_perturbed"])].quality_status.to_dict() == statuses
+            assert {cell: props[indicator] for cell, props in web_cells.items() if indicator in props} == published
+            status_key = f"{indicator}_status"
+            assert {cell: props[status_key] for cell, props in web_cells.items() if status_key in props} == statuses

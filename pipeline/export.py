@@ -11,7 +11,11 @@ def write_web(directory, cells, boundary, catalog):
         payload = web.to_geo_dict(drop_id=True)
         for feature in payload["features"]:
             if name == "cells":
-                props = feature["properties"]
+                props = {
+                    key: value for key, value in feature["properties"].items()
+                    if value is not None and not (key.endswith("_status") and value in ("valid", "missing"))
+                }
+                feature["properties"] = props
                 feature["id"] = props["grid_id"]
                 props["area_share"] = round(props["area_share"], 7)
         write_json(directory / f"{name}.geojson", payload)

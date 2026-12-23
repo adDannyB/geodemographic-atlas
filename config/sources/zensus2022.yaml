@@ -1,31 +1,194 @@
-reference_date: "2022-05-15"
+reference_date: '2022-05-15'
 attribution: Statistische Ämter des Bundes und der Länder, Zensus 2022, aufbereitet
 license: Datenlizenz Deutschland – Namensnennung – Version 2.0
 license_url: https://www.govdata.de/dl-de/by-2-0
-indicators:
+datasets:
   population:
     filename: population.zip
     url: https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Bevoelkerungszahl.zip
     sha256: 1a8428d31eab264c8717bfdcbf40fbd66c217edb2e2a98d0e67741bd8a1a941a
-    release: "2024-09-30 (Version 2)"
+    release: 2024-09-30 (Version 2)
     member: Zensus2022_Bevoelkerungszahl_100m-Gitter.csv
-    column: Einwohner
-    label: Einwohnerzahl
-    definition: Veröffentlichte Anzahl der Einwohnerinnen und Einwohner je Rasterzelle.
-    unit: Personen
-    precision: 0
-    breaks: [1, 25, 75, 150]
-    palette: ["#e6f4a8", "#c4e85b", "#96ce36", "#57a837", "#207243"]
+    title: Einwohnerzahl
+    topic: Bevölkerung
+    indicators:
+      population:
+        column: Einwohner
+        label: Einwohnerzahl
+        definition: Veröffentlichte Anzahl der Einwohnerinnen und Einwohner je Rasterzelle.
+        unit: Personen
+        precision: 0
+        breaks: [1, 25, 75, 150]
+        palette: ['#e6f4a8', '#c4e85b', '#96ce36', '#57a837', '#207243']
   average_age:
     filename: average_age.zip
     url: https://www.destatis.de/static/DE/zensus/gitterdaten/Durchschnittsalter_in_Gitterzellen.zip
     sha256: d733805a1a147123e083593dc9c981778210e4b8e943f31b8b70c820157a0d6d
-    release: "2024-09-19 (Version 1)"
+    release: 2024-09-19 (Version 1)
     member: Zensus2022_Durchschnittsalter_100m-Gitter.csv
-    column: Durchschnittsalter
-    label: Durchschnittsalter
-    definition: Veröffentlichtes arithmetisches Durchschnittsalter der Bevölkerung je Rasterzelle.
-    unit: Jahre
+    title: Durchschnittsalter
+    topic: Bevölkerung
+    quality_flag: true
+    max_value: 130
+    indicators:
+      average_age:
+        column: Durchschnittsalter
+        label: Durchschnittsalter
+        definition: Veröffentlichtes arithmetisches Durchschnittsalter der Bevölkerung je Rasterzelle.
+        unit: Jahre
+        precision: 2
+        breaks: [30, 40, 50, 60]
+        palette: ['#f5ddf6', '#dfb7f3', '#ba88df', '#9660c0', '#633694']
+  age_groups:
+    title: Alter in fünf Altersklassen
+    topic: Altersgruppen
+    filename: age_groups.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Alter_in_5_Altersklassen.zip
+    sha256: 88965e23852b901c2eeb27502688777934ef2d1a4ed20f0e6544b773b35005c5
+    release: 2025-07-08 (Version 2)
+    member: Alter_in_5_Altersklassen/Zensus2022_Alter_in_5_Altersklassen_100m-Gitter.csv
+    unit: Personen
+    precision: 0
+    breaks: [5, 10, 25, 50]
+    palette: ['#d9f9e9', '#a0e3ca', '#5bc6b1', '#279789', '#12615f']
+    zero_marker: true
+    definition: Veröffentlichte Bevölkerungszahlen nach vollendetem Alter am Zensusstichtag.
+    indicators:
+      age_total:
+        column: Insgesamt_Bevoelkerung
+        label: Bevölkerung insgesamt
+        breaks: [1, 25, 75, 150]
+      age_under_18:
+        column: Unter18
+        label: Unter 18 Jahre
+      age_18_29:
+        column: a18bis29
+        label: 18–29 Jahre
+      age_30_49:
+        column: a30bis49
+        label: 30–49 Jahre
+      age_50_64:
+        column: a50bis64
+        label: 50–64 Jahre
+      age_65_plus:
+        column: a65undaelter
+        label: 65 Jahre und älter
+  average_household_size:
+    title: Durchschnittliche Haushaltsgröße
+    topic: Haushaltsgrößen
+    filename: average_household_size.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Durchschnittliche_Haushaltsgroesse_in_Gitterzellen.zip
+    sha256: 95765fea0b2fd9731ac1fbba376177025b516caeb1410dc47621e90a418862f2
+    release: 2025-02-05 (Version 2)
+    member: Zensus2022_Durchschn_Haushaltsgroesse_100m-Gitter.csv
+    unit: Personen pro Haushalt
     precision: 2
-    breaks: [30, 40, 50, 60]
-    palette: ["#f5ddf6", "#dfb7f3", "#ba88df", "#9660c0", "#633694"]
+    breaks: [1.5, 2, 2.5, 3]
+    palette: &id001
+    - '#fff1c6'
+    - '#f7d180'
+    - '#eba84d'
+    - '#c67526'
+    - '#904717'
+    quality_flag: true
+    legend_unit: Personen pro Haushalt
+    definition: Veröffentlichtes Verhältnis der in Privathaushalten lebenden Personen zur Zahl der Privathaushalte,
+      einschließlich Personen mit Nebenwohnsitz.
+    indicators:
+      average_household_size:
+        column: DurchschnHHGroesse
+        label: Durchschnittliche Haushaltsgröße
+  household_sizes:
+    title: Größe des privaten Haushalts
+    topic: Haushaltsgrößen
+    filename: household_sizes.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Groesse_des_privaten_Haushalts_in_Gitterzellen.zip
+    sha256: fdb709378848ad67f20f71e2db33dc1a23c09f23034e507ebc549990f4a8dc58
+    release: 2025-07-14 (Version 2)
+    member: Zensus2022_Groesse_des_privaten_Haushalts_100m-Gitter.csv
+    unit: Haushalte
+    precision: 0
+    breaks: [4, 8, 16, 32]
+    palette: *id001
+    zero_marker: true
+    definition: Veröffentlichte Anzahl privater Haushalte nach Zahl der Haushaltsmitglieder.
+    indicators:
+      households_total:
+        column: Insgesamt_Haushalte
+        label: Privathaushalte insgesamt
+      households_1:
+        column: 1_Person
+        label: 1 Person
+      households_2:
+        column: 2_Personen
+        label: 2 Personen
+      households_3:
+        column: 3_Personen
+        label: 3 Personen
+      households_4:
+        column: 4_Personen
+        label: 4 Personen
+      households_5:
+        column: 5_Personen
+        label: 5 Personen
+      households_6_plus:
+        column: 6_Personen_und_mehr
+        label: 6 Personen und mehr
+  family_types:
+    title: Typ der Kernfamilie nach Kindern
+    topic: Familienstruktur
+    filename: family_types.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Typ_der_Kernfamilie_nach_Kindern.zip
+    sha256: bbb060be92d6eefcdcd4388a0dcdce9a7a708ef544c08942b112aac6fbda6d34
+    release: 2025-07-08 (Version 2)
+    member: Typ_der_Kernfamilie_nach_Kindern/Zensus2022_Typ_der_Kernfamilie_nach_Kindern_100m-Gitter.csv
+    unit: Kernfamilien
+    precision: 0
+    breaks: [4, 8, 16, 32]
+    palette: ['#fde7ee', '#f5b5cd', '#e987ae', '#c75588', '#953663']
+    zero_marker: true
+    definition: Veröffentlichte Anzahl der Kernfamilien nach Familientyp und Alter des jüngsten im Haushalt lebenden
+      Kindes.
+    indicators:
+      families_total:
+        column: Insgesamt_Familie
+        label: Kernfamilien insgesamt
+      families_married_without_children:
+        column: Ehep_ohneKind
+        label: Ehepaare ohne Kinder
+      families_married_minor_child:
+        column: Ehep_mind_1Kind_unter18
+        label: Ehepaare mit mindestens einem Kind unter 18
+      families_married_adult_children:
+        column: Ehep_Kinder_ab18
+        label: Ehepaare mit jüngstem Kind ab 18
+      families_registered_without_children:
+        column: EingetrLP_ohneKind
+        label: Eingetragene Lebenspartnerschaften ohne Kinder
+      families_registered_minor_child:
+        column: EingetrLP_mind_1Kind_unter18
+        label: Eingetragene Lebenspartnerschaften mit mindestens einem Kind unter 18
+      families_registered_adult_children:
+        column: EingetrLP_Kinder_ab18
+        label: Eingetragene Lebenspartnerschaften mit jüngstem Kind ab 18
+      families_unmarried_without_children:
+        column: NichtehelLG_ohneKind
+        label: Nichteheliche Lebensgemeinschaften ohne Kinder
+      families_unmarried_minor_child:
+        column: NichtehelLG_mind_1Kind_unter18
+        label: Nichteheliche Lebensgemeinschaften mit mindestens einem Kind unter 18
+      families_unmarried_adult_children:
+        column: NichtehelLG_Kinder_ab18
+        label: Nichteheliche Lebensgemeinschaften mit jüngstem Kind ab 18
+      families_father_minor_child:
+        column: Vater_mind_1Kind_unter18
+        label: Alleinerziehende Väter mit mindestens einem Kind unter 18
+      families_father_adult_children:
+        column: Vater_Kinder_ab18
+        label: Alleinerziehende Väter mit jüngstem Kind ab 18
+      families_mother_minor_child:
+        column: Mutter_mind_1Kind_unter18
+        label: Alleinerziehende Mütter mit mindestens einem Kind unter 18
+      families_mother_adult_children:
+        column: Mutter_Kinder_ab18
+        label: Alleinerziehende Mütter mit jüngstem Kind ab 18

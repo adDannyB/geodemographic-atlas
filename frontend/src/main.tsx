@@ -13,37 +13,49 @@ import './styles.css'
 function Legend({ indicator }: { indicator: Indicator }) {
   const { breaks, palette, unit } = indicator
   return <section aria-label="Farblegende" className="legend">
-    <div className="section-title"><h2>Farblegende</h2><span>{unit} je Zelle</span></div>
-    <div className="legend-colors">{palette.map((color, index) =>
-      <span key={color} style={{ background: color }} title={index === 0 ? `< ${breaks[0]} ${unit}` :
-        index === breaks.length ? `≥ ${breaks[index - 1]} ${unit}` :
-        `${breaks[index - 1]} bis unter ${breaks[index]} ${unit}`} />)}
-    </div>
-    <div className="legend-labels"><span>0</span>{breaks.map(value => <span key={value}>{number.format(value)}</span>)}<span aria-hidden="true">+</span></div>
-    <p className="missing"><i /> Kein Wert veröffentlicht</p>
+    <div className="section-title"><h2>Farblegende</h2><span>{indicator.legend_unit ?? `${unit} je Zelle`}</span></div>
+    {indicator.topic && indicator.topic !== 'Bevölkerung' && <p className="legend-indicator">{indicator.label}</p>}
+    {indicator.numeric_count === 0
+      ? <p className="missing">Für diese Ebene gibt es im Stadtgebiet keine veröffentlichten Zahlenwerte.</p>
+      : <>
+        <div className="legend-colors">{palette.map((color, index) =>
+          <span key={color} style={{ background: color }} title={index === 0 ? `< ${number.format(breaks[0])} ${unit}` :
+            index === breaks.length ? `≥ ${number.format(breaks[index - 1])} ${unit}` :
+            `${number.format(breaks[index - 1])} bis unter ${number.format(breaks[index])} ${unit}`} />)}
+        </div>
+        <div className="legend-labels"><span>0</span>{breaks.map(value => <span key={value}>{number.format(value)}</span>)}<span aria-hidden="true">+</span></div>
+      </>}
+    <p className="missing"><i /> {indicator.zero_marker ? 'Ohne eindeutigen Zahlenwert' : 'Kein Wert veröffentlicht'}</p>
   </section>
 }
 
-function Details({ selected, data, onClose }: {
-  selected: Cell | null; data: MapData; onClose: () => void
+function Details({ selected, indicators, activeId, onClose }: {
+  selected: Cell | null; indicators: Record<string, Indicator>; activeId: string; onClose: () => void
 }) {
+  const topic = indicators[activeId].topic
+  const entries = Object.entries(indicators).filter(([, entry]) => entry.topic === topic)
+  const row = ([id, indicator]: [string, Indicator]) => {
+    const value = selected?.[id]
+    const status = String(selected?.[id + '_status'] ?? (typeof value === 'number' ? 'valid' : 'missing'))
+    return <div key={id}><dt>{indicator.label}</dt><dd>
+      {typeof value === 'number' && <strong>{new Intl.NumberFormat('de-DE', {
+        minimumFractionDigits: indicator.precision, maximumFractionDigits: indicator.precision,
+      }).format(value)} {indicator.unit}</strong>}
+      {statusLabels[status] && <small>{statusLabels[status]}</small>}
+    </dd></div>
+  }
   return <section className="details" aria-label="Zelldetails" aria-live="polite">
     <div className="section-title"><h2>Zelldetails</h2>{selected && <button className="clear icon-button"
       onClick={onClose} aria-label="Zellauswahl schließen"><X size={16} /></button>}</div>
     {selected ? <>
       <code>{selected.grid_id}</code>
-      <dl>
-        {Object.entries(data.catalog.indicators).map(([id, indicator]) => {
-          const value = selected[id]
-          const status = String(selected[id + '_status'])
-          return <div key={id}><dt>{indicator.label}</dt><dd>
-            {typeof value === 'number' && <strong>{new Intl.NumberFormat('de-DE', {
-              minimumFractionDigits: indicator.precision, maximumFractionDigits: indicator.precision,
-            }).format(value)} {indicator.unit}</strong>}
-            {statusLabels[status] && <small>{statusLabels[status]}</small>}
-          </dd></div>
-        })}
-      </dl>
+      {entries.length <= 2 ? <dl>{entries.map(row)}</dl> : <>
+        <dl>{row([activeId, indicators[activeId]])}</dl>
+        <details key={topic} className="more-values">
+          <summary>Weitere Werte · {topic}</summary>
+          <dl>{entries.filter(([id]) => id !== activeId).map(row)}</dl>
+        </details>
+      </>}
       {selected.area_share < 1 && <p className="edge">Randzelle · {new Intl.NumberFormat('de-DE', {
         style: 'percent', maximumFractionDigits: 1,
       }).format(selected.area_share)} der Fläche im Stadtgebiet. Die Werte beziehen sich auf die ganze Zelle.</p>}
@@ -67,6 +79,17 @@ function AtlasView({ data }: { data: MapData }) {
   const [selected, setSelected] = useState<Cell | null>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const active = catalog.indicators[indicator]
+  const entries = Object.entries(catalog.indicators)
+  const baseline = entries.filter(([, entry]) => !entry.topic || entry.topic === 'Bevölkerung')
+  const topics = new Map<string, typeof entries>()
+  for (const [id, entry] of entries) {
+    if (entry.topic && entry.topic !== 'Bevölkerung') {
+      const options = topics.get(entry.topic) ?? []
+      options.push([id, entry])
+      topics.set(entry.topic, options)
+    }
+  }
+  const sources = [...new Map(entries.map(([, entry]) => [entry.url, entry])).values()]
 
   return <div className="app">
     <header className="header">
@@ -86,13 +109,21 @@ function AtlasView({ data }: { data: MapData }) {
         </div>
         <section className="indicators" aria-label="Merkmale">
           <h2>Merkmal</h2>
-          {Object.entries(catalog.indicators).map(([id, entry]) => {
+          {baseline.map(([id, entry]) => {
             const Icon = id === 'population' ? Users : Layers2
             return <button key={id} type="button" className="indicator" aria-pressed={id === indicator}
               onClick={() => setIndicator(id)}>
               <Icon size={17} /> <span>{entry.label}</span><i />
             </button>
           })}
+          {topics.size > 0 && <select className="indicator-select" aria-label="Weitere Kartenebenen"
+            value={topics.has(active.topic ?? '') ? indicator : ''}
+            onChange={event => setIndicator(event.target.value)}>
+            <option value="" disabled>Weitere Kartenebenen …</option>
+            {[...topics].map(([topic, options]) => <optgroup key={topic} label={topic}>
+              {options.map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+            </optgroup>)}
+          </select>}
         </section>
         <Legend indicator={active} />
         <section className="display" aria-label="Darstellung">
@@ -108,7 +139,7 @@ function AtlasView({ data }: { data: MapData }) {
             <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> Dunkel</button>
           </div>
         </section>
-        <Details selected={selected} data={data} onClose={() => setSelected(null)} />
+        <Details selected={selected} indicators={catalog.indicators} activeId={indicator} onClose={() => setSelected(null)} />
       </aside>
       <MapView data={data} indicator={indicator} opacity={opacity} grid={grid} theme={theme}
         selected={selected} onSelect={setSelected} />
@@ -118,12 +149,14 @@ function AtlasView({ data }: { data: MapData }) {
       <form method="dialog"><button className="icon-button" aria-label="Datenquellen schließen"><X size={20} /></button></form>
       <h2 id="sources-heading">Datenquellen</h2>
       <p>Zensusstichtag {date(active.reference_date)} · INSPIRE-Raster mit {catalog.resolution_m} m Kantenlänge</p>
-      {Object.entries(catalog.indicators).map(([id, entry]) => <section key={id}>
-        <h3>{entry.label}</h3><p>{entry.definition}</p><SourceEntry source={entry} />
+      {sources.map(entry => <section key={entry.url}>
+        <h3>{entry.title ?? entry.label}</h3><p>{entry.definition}</p>
+        {entry.release && <p>Veröffentlichung {entry.release}</p>}
+        <SourceEntry source={entry} />
       </section>)}
       <section><h3>Stadtgrenze</h3><SourceEntry source={catalog.boundary} /></section>
       <section><h3>Grundkarte</h3><p><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende (ODbL)</a></p></section>
-      <p>Die Cell-Key-Methode kann Zensuswerte verändern. Bei unveröffentlichten Zellen kann ein fehlender Eintrag auch durch Geheimhaltung bedingt sein.</p>
+      <p>Die Cell-Key-Methode kann Zensuswerte verändern. Ein Strich steht für einen echten oder durch Geheimhaltung auf null geänderten Wert. Fehlende Einträge können ebenfalls durch Geheimhaltung bedingt sein. Veröffentlichte Teilsummen können vom Gesamtwert abweichen.</p>
     </dialog>
   </div>
 }

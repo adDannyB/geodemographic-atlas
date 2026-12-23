@@ -1,10 +1,10 @@
 # GeoDemographic Atlas
 
-Version 0.1 zeigt die amtlichen Zensus-2022-Ergebnisse zur Einwohnerzahl und zum Durchschnittsalter auf dem 100-m-INSPIRE-Raster der Stadt Osnabrück.
+Der Atlas zeigt amtliche Zensus-2022-Ergebnisse auf dem 100-m-INSPIRE-Raster der Stadt Osnabrück. Neben Einwohnerzahl und Durchschnittsalter enthält er fünf Altersgruppen, sechs private Haushaltsgrößen, die mittlere Haushaltsgröße und 13 Typen von Kernfamilien. Die neuen Ebenen stehen im Menü **Weitere Kartenebenen**.
 
 ## Lokal starten
 
-Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 40 MB amtliche Rohdaten. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
+Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 137 MB amtliche Rohdaten. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
 
 ```bash
 python3.12 -m venv .venv
@@ -44,6 +44,6 @@ Die Analyse funktioniert lokal mit DuckDB. Beispiel aus dem Projektverzeichnis, 
 .venv/bin/python -c "import duckdb; duckdb.sql(\"SELECT indicator_id, quality_status, count(*) FROM read_parquet('data/processed/osnabrueck/fact_population.parquet') GROUP BY ALL ORDER BY ALL\").show()"
 ```
 
-Die veröffentlichten Zensuswerte können durch die Cell-Key-Methode verändert sein. Von 12.445 Zellen haben je Merkmal 4.138 einen veröffentlichten Wert. Bei den übrigen Zellen lässt sich der Grund für den fehlenden Eintrag aus der Veröffentlichung nicht bestimmen. Randzellen zeigen die veröffentlichten Werte für die gesamte Zelle. Der Flächenanteil dient der räumlichen Einordnung.
+Die veröffentlichten Zensuswerte können durch die Cell-Key-Methode verändert sein. Die Abdeckung variiert je Merkmal. Amtliche Strichzeichen und statistisch unsichere Zahlen werden in den Zelldetails getrennt ausgewiesen. Randzellen zeigen die veröffentlichten Werte für die gesamte Zelle. Der Flächenanteil dient der räumlichen Einordnung.
 
-Die unabhängigen Datenprodukte und die Kartenvisualisierung sind im [Implementierungsprotokoll](docs/Implementierung_v0.1.md) beschrieben.
+Die Datenprodukte und Kartenvisualisierung sind im [Implementierungsprotokoll](docs/Implementierung_v0.1.md) beschrieben. Die ergänzten Quellen und ihre Abdeckung stehen im [Entwicklungsplan](docs/Entwicklungsplan_Geodemographic_Atlas.md#meilenstein-3--datenanreicherung).

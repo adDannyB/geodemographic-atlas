@@ -49,6 +49,21 @@ Aufgaben:
 
 Ergebnis: Thematisch erweiterter geodemografischer Atlas.
 
+Für Osnabrück umgesetzt sind die amtlichen Alters-, Haushalts- und Familienmerkmale sowie der erweiterte Quellenkatalog. Die vier zusätzlichen Archive liefern folgende 100-m-Quelldaten. [Destatis – Zensus-2022-Gitterdaten](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_publikationen.html)
+
+| Datensatz | Quellzeilen in Osnabrück | Kartenebenen |
+|---|---:|---|
+| Alter in fünf Altersklassen | 4.138 | Fünf Klassen und Gesamtzahl |
+| Durchschnittliche Haushaltsgröße | 3.705 | Personen pro Privathaushalt einschließlich Nebenwohnsitzen |
+| Größe des privaten Haushalts | 3.699 | Sechs Größenklassen und Gesamtzahl |
+| Typ der Kernfamilie nach Kindern | 3.355 | 13 Kernfamilientypen und Gesamtzahl |
+
+Die Quellzeilen können je Kategorie ein Strichzeichen enthalten. Laut Destatis umfasst dieses Zeichen echte und durch Geheimhaltung auf null geänderte Werte. Die Karte unterscheidet Strichzeichen, fehlende Einträge und numerische Werte. Die 1.313 statistisch unsicheren Werte der durchschnittlichen Haushaltsgröße bleiben numerisch erhalten und werden gekennzeichnet. Die Gesamtzahlen stammen aus den jeweiligen Originalspalten. Wegen der Cell-Key-Methode können sie von der Summe der veröffentlichten Kategorien abweichen. Für eingetragene Lebenspartnerschaften mit jüngstem Kind ab 18 enthält die Quelle in Osnabrück ausschließlich Striche oder fehlende Einträge.
+
+Die Pipeline liest jedes Archiv einmal ein und schreibt alle 30 Kartenindikatoren in die lange Faktentabelle. Der Webexport mit Schema 2 speichert fehlende Merkmale ohne Property und behält Qualitätskennzeichen für Striche und Unsicherheit. Die Browsertests prüfen Kartenwechsel, Farbgebung, Legenden, amtliche Werte in Zelldetails und den Quellenkatalog.
+
+Wohnen, statistische Bezirke und Stadtteile, OSM-Merkmale sowie Gebietsprofile und Vergleiche bleiben im Ausbauplan offen.
+
 Geschätzter Aufwand: 4–8 Stunden.
 
 ## Meilenstein 4 – Advanced Visualization

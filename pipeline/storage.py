@@ -38,12 +38,12 @@ def write_mart(directory, grid, boundary, region, sources, observations, referen
         if counts != (len(grid) * len(sources),) * 2:
             raise ValueError("Die Faktentabelle enthält doppelte oder fehlende Schlüssel.")
         values = connection.execute("""
-            SELECT grid_id, area_share,
-                   first(value ORDER BY indicator_id) FILTER (WHERE indicator_id = 'population') AS population,
-                   first(value ORDER BY indicator_id) FILTER (WHERE indicator_id = 'average_age') AS average_age,
-                   first(quality_status) FILTER (WHERE indicator_id = 'population') AS population_status,
-                   first(quality_status) FILTER (WHERE indicator_id = 'average_age') AS average_age_status
-            FROM bridge JOIN facts USING (grid_id)
-            GROUP BY grid_id, area_share ORDER BY grid_id
-        """).df()
+            WITH indicators AS (
+                PIVOT facts ON indicator_id USING first(value) AS value, first(quality_status) AS status
+                GROUP BY grid_id
+            )
+            SELECT * FROM bridge JOIN indicators USING (grid_id) ORDER BY grid_id
+        """).df().drop(columns="region_id").rename(columns={
+            f"{indicator}_value": indicator for indicator in sources
+        })
     return grid[["grid_id", "geometry"]].merge(values, on="grid_id", validate="one_to_one")

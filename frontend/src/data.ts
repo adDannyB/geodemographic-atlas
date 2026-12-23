@@ -11,8 +11,14 @@ export type Source = {
 }
 export type Indicator = Source & {
   label: string
+  title?: string
+  topic?: string
+  release?: string
+  zero_marker?: boolean
+  numeric_count?: number
   definition: string
   unit: string
+  legend_unit?: string
   precision: number
   reference_date: string
   breaks: number[]
@@ -48,7 +54,7 @@ export async function loadAtlas(): Promise<MapData> {
     read<Atlas>('catalog.json'), read<MapData['cells']>('cells.geojson'),
     read<MapData['boundary']>('boundary.geojson'),
   ])
-  if (catalog.schema_version !== 1 || catalog.cell_count !== cells.features.length) {
+  if (![1, 2].includes(catalog.schema_version) || catalog.cell_count !== cells.features.length) {
     throw new Error('Der Datenexport ist inkonsistent. Bitte die Datenpipeline erneut ausführen.')
   }
   return { catalog, cells, boundary }

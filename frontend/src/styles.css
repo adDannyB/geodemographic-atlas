@@ -45,6 +45,9 @@ main { min-height: 0; display: grid; grid-template-columns: minmax(260px, 320px)
 .indicator[aria-pressed=true] { border-color: #70864b; color: var(--lime); background: #2b3522; }
 .indicator[aria-pressed=true] svg { color: inherit; }
 .indicator[aria-pressed=true] i { border-color: var(--lime); background: var(--lime); }
+.indicator-select { width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 7px; color: inherit; background: var(--surface); font: inherit; font-size: 12px; text-overflow: ellipsis; }
+.indicator-select:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+.legend-indicator { color: #d3ddce; font-size: 12px; margin-top: 6px; }
 .section-title, .control-row { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .section-title > span, .control-row output { color: var(--muted); font-size: 11px; }
 .legend-colors, .legend-labels { display: flex; }
@@ -71,6 +74,8 @@ input[type=range] { width: 100%; accent-color: var(--lime); margin: 7px 0 9px; c
 .details dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; padding-block: 4px; }
 .details dd { text-align: right; }
 .details small { display: block; color: var(--muted); }
+.more-values { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.more-values summary { cursor: pointer; }
 .edge { color: var(--muted); font-size: 11px; margin-top: 6px; }
 .map-panel { position: relative; min-width: 0; min-height: 0; background: #232924; }
 .map-host { position: absolute; inset: 0; }
