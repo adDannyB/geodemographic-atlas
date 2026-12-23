@@ -1,0 +1,31 @@
+reference_date: "2022-05-15"
+attribution: Statistische Ämter des Bundes und der Länder, Zensus 2022, aufbereitet
+license: Datenlizenz Deutschland – Namensnennung – Version 2.0
+license_url: https://www.govdata.de/dl-de/by-2-0
+indicators:
+  population:
+    filename: population.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Bevoelkerungszahl.zip
+    sha256: 1a8428d31eab264c8717bfdcbf40fbd66c217edb2e2a98d0e67741bd8a1a941a
+    release: "2024-09-30 (Version 2)"
+    member: Zensus2022_Bevoelkerungszahl_100m-Gitter.csv
+    column: Einwohner
+    label: Einwohnerzahl
+    definition: Veröffentlichte Anzahl der Einwohnerinnen und Einwohner je Rasterzelle.
+    unit: Personen
+    precision: 0
+    breaks: [1, 25, 75, 150]
+    palette: ["#e6f4a8", "#c4e85b", "#96ce36", "#57a837", "#207243"]
+  average_age:
+    filename: average_age.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Durchschnittsalter_in_Gitterzellen.zip
+    sha256: d733805a1a147123e083593dc9c981778210e4b8e943f31b8b70c820157a0d6d
+    release: "2024-09-19 (Version 1)"
+    member: Zensus2022_Durchschnittsalter_100m-Gitter.csv
+    column: Durchschnittsalter
+    label: Durchschnittsalter
+    definition: Veröffentlichtes arithmetisches Durchschnittsalter der Bevölkerung je Rasterzelle.
+    unit: Jahre
+    precision: 2
+    breaks: [30, 40, 50, 60]
+    palette: ["#f5ddf6", "#dfb7f3", "#ba88df", "#9660c0", "#633694"]

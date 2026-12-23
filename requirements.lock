@@ -1,0 +1,17 @@
+certifi==2026.11.20
+duckdb==2.0.1
+geopandas==1.2.1
+iniconfig==2.3.1
+numpy==2.5.5
+packaging==26.4
+pandas==3.1.2
+pluggy==1.7.0
+pyarrow==27.0.0
+Pygments==2.21.1
+pyogrio==0.13.0
+pyproj==3.8.0
+pytest==9.2.0
+python-dateutil==4.0.0
+PyYAML==6.0.5
+shapely==2.2.0
+tzdata==2026.6

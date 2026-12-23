@@ -1,0 +1,14 @@
+region_id: osnabrueck
+name: Osnabrück
+ags: "03404000"
+grid:
+  crs: EPSG:3035
+  resolution_m: 100
+boundary:
+  filename: osnabrueck.geojson
+  url: https://geo.osnabrueck.de/arcgis/rest/services/AdressenUndVerwaltungsgrenzen/MapServer/4/query?where=1%3D1&outFields=%2A&outSR=4326&f=geojson
+  sha256: c17a839dc35ae1512aa17b2465eedeece1871e44cf3660b5356839301196f327
+  attribution: Stadt Osnabrück (Abrufstand 2026), Stadtgrenze, aufbereitet
+  metadata_url: https://numis.niedersachsen.de/trefferanzeige?docuuid=d0e04028-df9d-45b1-91f7-37655564c9e8
+  license: Datenlizenz Deutschland – Namensnennung – Version 2.0
+  license_url: https://www.govdata.de/dl-de/by-2-0
