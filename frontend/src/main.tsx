@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ArrowUpRight, Grid2X2, Info, Layers2, Moon, MousePointer2, Sun, Users, X } from 'lucide-react'
+import { date, loadAtlas, number, statusLabels, type Cell, type Indicator, type MapData, type Source, type Theme } from './data'
+import { MapView } from './MapView'
+import '@fontsource/dm-sans/400.css'
+import '@fontsource/dm-sans/500.css'
+import '@fontsource/dm-sans/600.css'
+import '@fontsource/dm-sans/700.css'
+import '@fontsource/instrument-serif/400.css'
+import './styles.css'
+
+function Legend({ indicator }: { indicator: Indicator }) {
+  const { breaks, palette, unit } = indicator
+  return <section aria-label="Farblegende" className="legend">
+    <div className="section-title"><h2>Farblegende</h2><span>{unit} je Zelle</span></div>
+    <div className="legend-colors">{palette.map((color, index) =>
+      <span key={color} style={{ background: color }} title={index === 0 ? `< ${breaks[0]} ${unit}` :
+        index === breaks.length ? `≥ ${breaks[index - 1]} ${unit}` :
+        `${breaks[index - 1]} bis unter ${breaks[index]} ${unit}`} />)}
+    </div>
+    <div className="legend-labels"><span>0</span>{breaks.map(value => <span key={value}>{number.format(value)}</span>)}<span aria-hidden="true">+</span></div>
+    <p className="missing"><i /> Kein Wert veröffentlicht</p>
+  </section>
+}
+
+function Details({ selected, data, onClose }: {
+  selected: Cell | null; data: MapData; onClose: () => void
+}) {
+  return <section className="details" aria-label="Zelldetails" aria-live="polite">
+    <div className="section-title"><h2>Zelldetails</h2>{selected && <button className="clear icon-button"
+      onClick={onClose} aria-label="Zellauswahl schließen"><X size={16} /></button>}</div>
+    {selected ? <>
+      <code>{selected.grid_id}</code>
+      <dl>
+        {Object.entries(data.catalog.indicators).map(([id, indicator]) => {
+          const value = selected[id]
+          const status = String(selected[id + '_status'])
+          return <div key={id}><dt>{indicator.label}</dt><dd>
+            {typeof value === 'number' && <strong>{new Intl.NumberFormat('de-DE', {
+              minimumFractionDigits: indicator.precision, maximumFractionDigits: indicator.precision,
+            }).format(value)} {indicator.unit}</strong>}
+            {statusLabels[status] && <small>{statusLabels[status]}</small>}
+          </dd></div>
+        })}
+      </dl>
+      {selected.area_share < 1 && <p className="edge">Randzelle · {new Intl.NumberFormat('de-DE', {
+        style: 'percent', maximumFractionDigits: 1,
+      }).format(selected.area_share)} der Fläche im Stadtgebiet. Die Werte beziehen sich auf die ganze Zelle.</p>}
+    </> : <div className="empty"><MousePointer2 size={20} /><p>Wähle eine Rasterzelle auf der Karte, um ihre Zensuswerte zu sehen.</p></div>}
+  </section>
+}
+
+function SourceEntry({ source }: { source: Source }) {
+  return <div className="source-entry">
+    <a href={source.metadata_url ?? source.url} target="_blank" rel="noreferrer">{source.attribution} <ArrowUpRight size={13} /></a>
+    <a href={source.license_url} target="_blank" rel="noreferrer">{source.license}</a>
+  </div>
+}
+
+function AtlasView({ data }: { data: MapData }) {
+  const { catalog } = data
+  const [indicator, setIndicator] = useState(Object.keys(catalog.indicators)[0])
+  const [opacity, setOpacity] = useState(.86)
+  const [grid, setGrid] = useState(false)
+  const [theme, setTheme] = useState<Theme>('dark')
+  const [selected, setSelected] = useState<Cell | null>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const active = catalog.indicators[indicator]
+
+  return <div className="app">
+    <header className="header">
+      <div className="brand"><div className="brand-icon"><Grid2X2 size={20} strokeWidth={2.2} /></div>
+        <span>GeoDemographic <b>Atlas</b></span></div>
+      <div className="header-actions">
+        <span className="header-date">Zensus 2022</span>
+        <button className="sources-button" onClick={() => dialog.current?.showModal()}><Info size={16} /> <span>Datenquellen</span></button>
+      </div>
+    </header>
+    <main>
+      <aside className="sidebar" aria-label="Kartensteuerung">
+        <div className="place">
+          <div className="eyebrow"><span /> Zensus im Raster</div>
+          <h1>{catalog.region.name}</h1>
+          <p>100 × 100 m <span>·</span> {number.format(catalog.cell_count)} Rasterzellen</p>
+        </div>
+        <section className="indicators" aria-label="Merkmale">
+          <h2>Merkmal</h2>
+          {Object.entries(catalog.indicators).map(([id, entry]) => {
+            const Icon = id === 'population' ? Users : Layers2
+            return <button key={id} type="button" className="indicator" aria-pressed={id === indicator}
+              onClick={() => setIndicator(id)}>
+              <Icon size={17} /> <span>{entry.label}</span><i />
+            </button>
+          })}
+        </section>
+        <Legend indicator={active} />
+        <section className="display" aria-label="Darstellung">
+          <h2>Darstellung</h2>
+          <label className="control-row" htmlFor="transparency">Transparenz <output>{Math.round((1 - opacity) * 100)} %</output></label>
+          <input id="transparency" type="range" min="0" max="100" value={Math.round((1 - opacity) * 100)}
+            onChange={event => setOpacity(1 - Number(event.target.value) / 100)} />
+          <label className="control-row grid-toggle"><span><Grid2X2 size={14} /> Rastergrenzen</span>
+            <input type="checkbox" role="switch" checked={grid} onChange={event => setGrid(event.target.checked)} />
+          </label>
+          <div className="themes" aria-label="Grundkarte">
+            <button aria-pressed={theme === 'light'} onClick={() => setTheme('light')}><Sun size={15} /> Hell</button>
+            <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> Dunkel</button>
+          </div>
+        </section>
+        <Details selected={selected} data={data} onClose={() => setSelected(null)} />
+      </aside>
+      <MapView data={data} indicator={indicator} opacity={opacity} grid={grid} theme={theme}
+        selected={selected} onSelect={setSelected} />
+    </main>
+    <footer><span>Zensusstichtag <b>{date(active.reference_date)}</b></span><span>INSPIRE · EPSG:3035</span></footer>
+    <dialog ref={dialog} aria-labelledby="sources-heading">
+      <form method="dialog"><button className="icon-button" aria-label="Datenquellen schließen"><X size={20} /></button></form>
+      <h2 id="sources-heading">Datenquellen</h2>
+      <p>Zensusstichtag {date(active.reference_date)} · INSPIRE-Raster mit {catalog.resolution_m} m Kantenlänge</p>
+      {Object.entries(catalog.indicators).map(([id, entry]) => <section key={id}>
+        <h3>{entry.label}</h3><p>{entry.definition}</p><SourceEntry source={entry} />
+      </section>)}
+      <section><h3>Stadtgrenze</h3><SourceEntry source={catalog.boundary} /></section>
+      <section><h3>Grundkarte</h3><p><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende (ODbL)</a></p></section>
+      <p>Die Cell-Key-Methode kann Zensuswerte verändern. Bei unveröffentlichten Zellen kann ein fehlender Eintrag auch durch Geheimhaltung bedingt sein.</p>
+    </dialog>
+  </div>
+}
+
+function App() {
+  const [data, setData] = useState<MapData>()
+  const [error, setError] = useState('')
+  useEffect(() => {
+    loadAtlas().then(setData).catch((failure: Error) => setError(failure.message))
+  }, [])
+  if (!data) return <div className="loading" role={error ? 'alert' : 'status'}>
+    <h1>GeoDemographic Atlas</h1><p>{error || 'Zensusdaten werden geladen …'}</p>
+  </div>
+  return <AtlasView data={data} />
+}
+
+createRoot(document.getElementById('root')!).render(<App />)

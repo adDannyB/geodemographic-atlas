@@ -1,0 +1,67 @@
+import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson'
+import type { LngLatBoundsLike } from 'maplibre-gl'
+
+export type Theme = 'dark' | 'light'
+export type Source = {
+  attribution: string
+  url: string
+  license: string
+  license_url: string
+  metadata_url?: string
+}
+export type Indicator = Source & {
+  label: string
+  definition: string
+  unit: string
+  precision: number
+  reference_date: string
+  breaks: number[]
+  palette: string[]
+}
+export type Cell = { grid_id: string; area_share: number } & Record<string, string | number | null>
+export type Atlas = {
+  schema_version: number
+  region: { name: string; ags: string }
+  bounds: LngLatBoundsLike
+  cell_count: number
+  resolution_m: number
+  indicators: Record<string, Indicator>
+  boundary: Source
+  basemaps: Record<Theme, string>
+}
+export type MapData = {
+  catalog: Atlas
+  cells: FeatureCollection<Polygon, Cell>
+  boundary: FeatureCollection<Polygon | MultiPolygon>
+}
+
+async function read<T>(file: string): Promise<T> {
+  const response = await fetch(import.meta.env.BASE_URL + 'atlas/' + file)
+  if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+    throw new Error('Datenexport fehlt. Bitte zuerst die Datenpipeline ausführen.')
+  }
+  return response.json()
+}
+
+export async function loadAtlas(): Promise<MapData> {
+  const [catalog, cells, boundary] = await Promise.all([
+    read<Atlas>('catalog.json'), read<MapData['cells']>('cells.geojson'),
+    read<MapData['boundary']>('boundary.geojson'),
+  ])
+  if (catalog.schema_version !== 1 || catalog.cell_count !== cells.features.length) {
+    throw new Error('Der Datenexport ist inkonsistent. Bitte die Datenpipeline erneut ausführen.')
+  }
+  return { catalog, cells, boundary }
+}
+
+export const number = new Intl.NumberFormat('de-DE')
+export const date = (value: string) => new Intl.DateTimeFormat('de-DE', {
+  dateStyle: 'long', timeZone: 'UTC',
+}).format(new Date(value))
+
+export const statusLabels: Record<string, string> = {
+  missing: 'Kein Wert veröffentlicht',
+  suppressed: 'Geheim gehalten',
+  uncertain: 'Statistisch unsicher',
+  zero_or_perturbed: 'Genau null oder auf null geändert',
+}

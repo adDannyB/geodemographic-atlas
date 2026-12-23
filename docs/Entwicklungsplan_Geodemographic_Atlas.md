@@ -76,16 +76,18 @@ Dafür gibt es noch keine belastbare Aufwandsschätzung.
 
 ## Abnahmekriterien für Version 0.1
 
-- [ ] Projekt lässt sich anhand der README installieren und ausführen.
-- [ ] Originaldaten sind über Quellenmanifest und Downloadprozess nachvollziehbar.
-- [ ] Alle enthaltenen INSPIRE-Zell-IDs sind eindeutig und mit den Quelldaten kompatibel.
-- [ ] Echte Daten zu Einwohnerzahl und Durchschnittsalter stehen in der Karte bereit.
-- [ ] Legende, Merkmalswechsel, Zellinformationen und Transparenz funktionieren.
-- [ ] Fehlende und geheim gehaltene Werte sind von tatsächlichen Nullwerten unterscheidbar.
-- [ ] Quellen, Lizenz und Datenstand werden korrekt angezeigt.
-- [ ] Die Datenpipeline ist ohne manuelle Änderung der Rohdaten reproduzierbar.
-- [ ] Region und Quellen sind erweiterbar.
-- [ ] Datenvalidierung, Frontend-Build und Browser-Smoke-Test wurden erfolgreich ausgeführt.
+- [x] Projekt lässt sich anhand der README installieren und ausführen.
+- [x] Originaldaten sind über Quellenmanifest und Downloadprozess nachvollziehbar.
+- [x] Alle enthaltenen INSPIRE-Zell-IDs sind eindeutig und mit den Quelldaten kompatibel.
+- [x] Echte Daten zu Einwohnerzahl und Durchschnittsalter stehen in der Karte bereit.
+- [x] Legende, Merkmalswechsel, Zellinformationen und Transparenz funktionieren.
+- [x] Fehlende und geheim gehaltene Werte sind von tatsächlichen Nullwerten unterscheidbar.
+- [x] Quellen, Lizenz und Datenstand werden korrekt angezeigt.
+- [x] Die Datenpipeline ist ohne manuelle Änderung der Rohdaten reproduzierbar.
+- [x] Region und Quellen sind erweiterbar.
+- [x] Datenvalidierung, Frontend-Build und Browser-Smoke-Test wurden erfolgreich ausgeführt.
+
+Der verifizierte Stand ist im [Implementierungsprotokoll](Implementierung_v0.1.md) dokumentiert.
 
 ## Aufwand und Risiken
 
