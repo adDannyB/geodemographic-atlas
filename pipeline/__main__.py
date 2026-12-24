@@ -6,9 +6,11 @@ import sys
 
 import yaml
 
-from .export import write_web
+from .export import write_spatial_web, write_web
 from .grid import build_grid
 from .ingestion import acquire
+from .osm import read_osm
+from .profiles import build_profiles, read_areas, write_spatial_mart
 from .storage import write_mart
 from .zensus import load_observations
 
@@ -52,7 +54,23 @@ def run(root, region_id, offline=False):
         "boundary": boundary_source,
         "basemaps": read_yaml(root / "config/sources/openstreetmap.yaml"),
     }
-    write_web(root / "frontend/public/atlas", cells, boundary, catalog)
+    output = root / "frontend/public/atlas"
+    if "areas" in region and "osm" in region:
+        areas, area_sources = {}, {}
+        city_attribution = {key: boundary_source[key] for key in ("license", "license_url")}
+        for level, config in region["areas"].items():
+            path, source = acquire(config, raw, offline)
+            areas[level] = read_areas(path, level, config, boundary)
+            area_sources[level] = {**city_attribution, **source}
+        path, osm_source = acquire(region["osm"], raw, offline)
+        features, snapshot = read_osm(path, boundary)
+        osm_source["snapshot"] = snapshot
+        profiles = build_profiles(areas, cells, features)
+        write_spatial_mart(processed, areas, cells, features, profiles, osm_source)
+        write_spatial_web(output, areas, features, profiles)
+        catalog["spatial"] = {"areas": area_sources, "osm": osm_source}
+        print(f"{len(profiles)} Gebietsprofile; OSM: " + ", ".join(f"{key}={len(items)}" for key, items in features.items()))
+    write_web(output, cells, boundary, catalog)
     print(f"{len(cells):,} Rasterzellen für {region['name']} exportiert.")
 
 

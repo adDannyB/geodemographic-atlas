@@ -110,3 +110,25 @@ dialog section { border-top: 1px solid var(--border); margin-top: 12px; padding-
   .indicator { font-size: 11px; padding-inline: 6px; gap: 4px; }
   .legend .section-title { flex-wrap: wrap; }
 }
+
+.context-layers .control-row { margin-top: 8px; }
+.osm-key { width: 9px; height: 9px; border-radius: 2px; }
+.osm-buildings { background: #f0d7b6; }
+.osm-green { background: #3dbf83; }
+.osm-poi { background: #ffd17c; border-radius: 50%; }
+.context-layers small, .profile-note { display: block; margin-top: 8px; color: var(--muted); font-size: 11px; }
+.area-controls label { display: block; color: var(--muted); margin-top: 8px; font-size: 11px; }
+.area-controls .indicator-select { margin-top: 3px; }
+.area-profile table { width: 100%; border-collapse: collapse; margin-top: 8px; table-layout: fixed; font-size: 11px; }
+.area-profile th, .area-profile td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); padding: 5px 3px; overflow-wrap: anywhere; }
+.area-profile tr > :first-child { width: 39%; }
+.area-profile td { font-variant-numeric: tabular-nums; }
+.area-profile td small { display: block; color: var(--muted); font-size: 9px; }
+.area-profile tbody th { font-weight: 500; }
+.area-profile .profile-group th { color: var(--muted); padding-top: 10px; font-weight: 700; }
+.primary-area { color: #ffd178; }
+.comparison-area { color: #77e1f4; }
+.maplibregl-popup-content { color: #202820; }
+@media (max-width: 760px) {
+  .area-profile { grid-column: 1 / -1; }
+}

@@ -2,6 +2,9 @@
 
 import json
 
+import pandas as pd
+import geopandas as gpd
+
 
 def write_web(directory, cells, boundary, catalog):
     directory.mkdir(parents=True, exist_ok=True)
@@ -26,3 +29,16 @@ def write_json(path, payload):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")))
     temporary.replace(path)
+
+
+def write_spatial_web(directory, areas, osm, profiles):
+    directory.mkdir(parents=True, exist_ok=True)
+    combined = gpd.GeoDataFrame(pd.concat(areas.values(), ignore_index=True), crs=next(iter(areas.values())).crs)
+    for key, frame in {"areas": combined, **osm}.items():
+        web = frame.copy()
+        if key != "poi":
+            web["geometry"] = web.geometry.simplify(0.35, preserve_topology=True)
+        web = web.to_crs(4326)
+        web["geometry"] = web.geometry.set_precision(0.0000001).orient_polygons()
+        write_json(directory / f"{key}.geojson", web.to_geo_dict(drop_id=True))
+    write_json(directory / "profiles.json", profiles)

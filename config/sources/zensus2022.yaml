@@ -192,3 +192,81 @@ datasets:
       families_mother_adult_children:
         column: Mutter_Kinder_ab18
         label: Alleinerziehende Mütter mit jüngstem Kind ab 18
+  rent:
+    title: Durchschnittliche Nettokaltmiete
+    topic: Wohnen
+    filename: rent.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Zensus2022_Durchschn_Nettokaltmiete.zip
+    sha256: 8b8f2f548e88fecb0d5aa47492fd9b64d683f9a3e4da9d89d0d0a172462482fd
+    release: 2024-09-30 (Version 2)
+    member: Zensus2022_Durchschn_Nettokaltmiete_100m-Gitter.csv
+    unit: €/m²
+    precision: 2
+    quality_flag: true
+    zero_marker: true
+    breaks: [5, 7, 9, 11]
+    palette: &housing_palette ['#e4f3fc', '#b8dcf4', '#78b9e3', '#3e89bd', '#245582']
+    definition: Veröffentlichte mittlere Nettokaltmiete je Quadratmeter vermieteter Wohnungen in Wohngebäuden ohne Wohnheime.
+    indicators:
+      net_rent:
+        column: durchschnMieteQM
+        label: Nettokaltmiete je m²
+  ownership:
+    title: Eigentümerquote
+    topic: Wohnen
+    filename: ownership.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Eigentuemerquote_in_Gitterzellen.zip
+    sha256: d7ae8558756c77b6a38cb924f495cbed341ba16e6fdfa89e100ac74124994f1c
+    release: 2025-02-05 (Version 2)
+    member: Zensus2022_Eigentuemerquote_100m-Gitter.csv
+    unit: '%'
+    precision: 2
+    max_value: 100
+    quality_flag: true
+    zero_marker: true
+    breaks: [20, 40, 60, 80]
+    palette: *housing_palette
+    definition: Veröffentlichter Anteil selbstgenutzter Eigentümerwohnungen an den bewohnten Wohnungen in Wohngebäuden ohne Wohnheime.
+    indicators:
+      ownership_rate:
+        column: Eigentuemerquote
+        label: Eigentümerquote
+  vacancy:
+    title: Leerstandsquote
+    topic: Wohnen
+    filename: vacancy.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Leerstandsquote_in_Gitterzellen.zip
+    sha256: 35d02a9f37b20abdf5f39dc1959fe17a3309c83c120ba9f8689bca25267df238
+    release: 2025-02-05 (Version 2)
+    member: Zensus2022_Leerstandsquote_100m-Gitter.csv
+    unit: '%'
+    precision: 2
+    max_value: 100
+    quality_flag: true
+    zero_marker: true
+    breaks: [2, 5, 10, 20]
+    palette: *housing_palette
+    definition: Veröffentlichter Anteil leerstehender Wohnungen an bewohnten und leerstehenden Wohnungen in Wohngebäuden ohne Wohnheime.
+    indicators:
+      vacancy_rate:
+        column: Leerstandsquote
+        label: Leerstandsquote
+  dwelling_area:
+    title: Durchschnittliche Wohnfläche je Wohnung
+    topic: Wohnen
+    filename: dwelling_area.zip
+    url: https://www.destatis.de/static/DE/zensus/gitterdaten/Durchschnittliche_Flaeche_je_Wohnung_in_Gitterzellen.zip
+    sha256: ea9d7fefb6edc6b272995efb0af6b59152d58b8c9adea7d58c3992fdcd22e8b5
+    release: 2024-09-19 (Version 1)
+    member: Zensus2022_Durchschn_Flaeche_je_Wohnung_100m-Gitter.csv
+    unit: m²
+    precision: 2
+    quality_flag: true
+    zero_marker: true
+    breaks: [60, 80, 100, 130]
+    palette: *housing_palette
+    definition: Veröffentlichte mittlere Wohnfläche je Wohnung in Wohngebäuden ohne Wohnheime.
+    indicators:
+      dwelling_area:
+        column: durchschnFlaechejeWohn
+        label: Wohnfläche je Wohnung

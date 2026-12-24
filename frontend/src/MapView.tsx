@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map, NavigationControl, ScaleControl, setWorkerUrl, type ExpressionSpecification } from 'maplibre-gl'
+import { Map, NavigationControl, ScaleControl, setWorkerUrl, type ExpressionSpecification, type Popup } from 'maplibre-gl'
 import { LocateFixed } from 'lucide-react'
-import type { Cell, MapData, Theme } from './data'
+import type { Cell, MapData, OsmLayer, Theme } from './data'
+import type { AreaSelection } from './AreaExplorer'
+import { addAreaLayers, areaFill, osmLayerId, poiPopup, updateSpatialLayers } from './spatialLayers'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -15,6 +17,9 @@ type Props = {
   theme: Theme
   selected: Cell | null
   onSelect: (cell: Cell | null) => void
+  areas: AreaSelection
+  osm: OsmLayer[]
+  onAreaSelect: (id: string) => void
 }
 
 const fit = (map: Map, bounds: MapData['catalog']['bounds']) => {
@@ -36,12 +41,14 @@ function updateLayers(map: Map, options: Props) {
   map.setPaintProperty('atlas-boundary', 'line-color', theme === 'dark' ? '#d2ded2' : '#364944')
   map.setPaintProperty('atlas-focus', 'line-color', theme === 'dark' ? '#fff' : '#212d25')
   map.setLayoutProperty('atlas-grid', 'visibility', grid ? 'visible' : 'none')
-  map.setFilter('atlas-focus', ['==', ['get', 'grid_id'], selected?.grid_id ?? ''])
+  map.setFilter('atlas-focus', ['==', ['get', 'grid_id'], options.areas.level ? '' : selected?.grid_id ?? ''])
+  updateSpatialLayers(map, options.areas, options.osm)
 }
 
 export function MapView(props: Props) {
   const host = useRef<HTMLDivElement>(null)
   const mapRef = useRef<Map | null>(null)
+  const popup = useRef<Popup | null>(null)
   const latest = useRef(props)
   const [warning, setWarning] = useState('')
   const [ready, setReady] = useState(false)
@@ -77,18 +84,37 @@ export function MapView(props: Props) {
       [feature.properties.grid_id, feature.properties]))
     map.on('click', (event) => {
       if (!map.getLayer('atlas-fill')) return
+      const options = latest.current
+      popup.current?.remove()
+      const poiId = osmLayerId('poi')
+      if (options.osm.includes('poi') && map.getLayer(poiId)) {
+        const [poi] = map.queryRenderedFeatures(event.point, { layers: [poiId] })
+        if (poi) {
+          popup.current = poiPopup(map, poi, event.lngLat)
+          return
+        }
+      }
+      if (options.areas.level && map.getLayer(areaFill)) {
+        const [area] = map.queryRenderedFeatures(event.point, { layers: [areaFill] })
+        if (area) options.onAreaSelect(String(area.properties.area_id))
+        return
+      }
       const [hit] = map.queryRenderedFeatures(event.point, { layers: ['atlas-fill'] })
       latest.current.onSelect(hit ? cellById.get(String(hit.properties.grid_id)) ?? null : null)
     })
     map.on('mousemove', (event) => {
-      const hit = map.getLayer('atlas-fill') &&
-        map.queryRenderedFeatures(event.point, { layers: ['atlas-fill'] }).length
+      const options = latest.current
+      const targets = [options.areas.level ? areaFill : 'atlas-fill']
+      if (options.osm.includes('poi')) targets.push(osmLayerId('poi'))
+      const layers = targets.filter(id => map.getLayer(id))
+      const hit = layers.length && map.queryRenderedFeatures(event.point, { layers }).length
       map.getCanvas().style.cursor = hit ? 'crosshair' : ''
     })
     const resize = new ResizeObserver(() => map.resize())
     resize.observe(host.current!)
     return () => {
       resize.disconnect()
+      popup.current?.remove()
       map.remove()
       mapRef.current = null
     }
@@ -113,6 +139,7 @@ export function MapView(props: Props) {
         paint: { 'line-width': 1.15, 'line-opacity': .85, 'line-dasharray': [3, 2] } }, labels)
       map.addLayer({ id: 'atlas-focus', type: 'line', source: 'atlas-cells',
         paint: { 'line-width': 2.6 } })
+      if (data.spatial) addAreaLayers(map, data.spatial.areas)
       updateLayers(map, latest.current)
       setReady(true)
       map.once('idle', markBasemap)
@@ -153,13 +180,16 @@ export function MapView(props: Props) {
   }, [data, theme])
 
   useEffect(() => {
+    if (!props.osm.includes('poi')) popup.current?.remove()
     if (mapRef.current) updateLayers(mapRef.current, props)
   }, [props])
 
   return <section className="map-panel" aria-label="Interaktive Karte" data-ready={ready}
     data-basemap-ready={basemapReady} data-theme={theme}>
     <div className="map-host" ref={host} />
-    <div className="map-key"><span /> Stadtgrenze</div>
+    <div className="map-key"><span /> Stadtgrenze
+      {props.areas.level && <b>· {data.catalog.spatial?.areas[props.areas.level].label}</b>}
+    </div>
     <button className="fit-button icon-button" type="button" aria-label="Stadtgebiet einpassen"
       onClick={() => mapRef.current && fit(mapRef.current, data.catalog.bounds)}>
       <LocateFixed size={19} />

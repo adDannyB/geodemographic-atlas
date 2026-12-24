@@ -1,10 +1,10 @@
 # GeoDemographic Atlas
 
-Der Atlas zeigt amtliche Zensus-2022-Ergebnisse auf dem 100-m-INSPIRE-Raster der Stadt Osnabrück. Neben Einwohnerzahl und Durchschnittsalter enthält er fünf Altersgruppen, sechs private Haushaltsgrößen, die mittlere Haushaltsgröße und 13 Typen von Kernfamilien. Die neuen Ebenen stehen im Menü **Weitere Kartenebenen**.
+Der Atlas zeigt amtliche Zensus-2022-Ergebnisse auf dem 100-m-INSPIRE-Raster der Stadt Osnabrück. Neben Einwohnerzahl und Durchschnittsalter enthält er fünf Altersgruppen, sechs private Haushaltsgrößen, die mittlere Haushaltsgröße und 13 Typen von Kernfamilien. Unter **Weitere Kartenebenen** stehen auch Nettokaltmiete, Eigentümerquote, Leerstandsquote und Wohnfläche. Die Bereiche **OpenStreetMap** und **Gebiete** steuern Gebäude, Grünflächen, POIs sowie Profile und Vergleiche für Stadtteile und statistische Bezirke.
 
 ## Lokal starten
 
-Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 137 MB amtliche Rohdaten. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
+Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 227 MB Rohdaten von Destatis, der Stadt Osnabrück und dem BBBike-OSM-Download. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
 
 ```bash
 python3.12 -m venv .venv
@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Öffne [den Atlas](http://localhost:5173/). Die Pipeline prüft die archivierten Quellen gegen die konfigurierten SHA-256-Prüfsummen. Ein erneuter Lauf mit bereits vollständigem Cache funktioniert mit `--offline`. Der Webexport wird beim nächsten Regionenlauf ausgetauscht.
+Öffne [den Atlas](http://localhost:5173/). Die Pipeline prüft amtliche Quelldateien gegen konfigurierte SHA-256-Prüfsummen. Für den laufend aktualisierten BBBike-Auszug protokolliert sie Prüfsumme, Abrufdatum und den Datenstand im PBF-Header. Ein erneuter Lauf mit bereits vollständigem Cache funktioniert mit `--offline`. Der Webexport wird beim nächsten Regionenlauf ausgetauscht.
 
 ## Prüfen
 
@@ -34,9 +34,9 @@ npm test
 | Pfad | Inhalt |
 |---|---|
 | `config/` | Regionsgrenze, Quellen, Prüfsummen, Zensus-Merkmale und Kartenstile |
-| `data/raw/` | Unveränderte Zensus-ZIPs und amtliche Stadtgrenze mit Abrufmetadaten |
-| `data/processed/osnabrueck/` | Raster und Region als GeoParquet, Regionszuordnung, lange Faktentabelle und Katalog als Parquet |
-| `frontend/public/atlas/` | GeoJSON in WGS84 und Indikatorenkatalog für MapLibre |
+| `data/raw/` | Unveränderte Zensus-ZIPs, amtliche Geometrien und OSM-PBF mit Abrufmetadaten |
+| `data/processed/osnabrueck/` | Geometrien, Gebietszuordnungen, Zensus-Fakten und Gebietsprofile im Parquet-Format. OSM-Analysedaten liegen im Unterverzeichnis `osm/`. |
+| `frontend/public/atlas/` | GeoJSON in WGS84, Indikatorenkatalog und Gebietsprofile für MapLibre. Die drei OSM-Dateien lädt die Karte beim Einschalten. |
 
 Die Analyse funktioniert lokal mit DuckDB. Beispiel aus dem Projektverzeichnis, mit aktiviertem Python-Environment:
 
@@ -47,3 +47,9 @@ Die Analyse funktioniert lokal mit DuckDB. Beispiel aus dem Projektverzeichnis, 
 Die veröffentlichten Zensuswerte können durch die Cell-Key-Methode verändert sein. Die Abdeckung variiert je Merkmal. Amtliche Strichzeichen und statistisch unsichere Zahlen werden in den Zelldetails getrennt ausgewiesen. Randzellen zeigen die veröffentlichten Werte für die gesamte Zelle. Der Flächenanteil dient der räumlichen Einordnung.
 
 Die Datenprodukte und Kartenvisualisierung sind im [Implementierungsprotokoll](docs/Implementierung_v0.1.md) beschrieben. Die ergänzten Quellen und ihre Abdeckung stehen im [Entwicklungsplan](docs/Entwicklungsplan_Geodemographic_Atlas.md#meilenstein-3--datenanreicherung).
+
+## Gebietsprofile
+
+Wähle unter **Gebietsebene** die Stadtteile oder statistischen Bezirke aus. Klicke ein Gebiet auf der Karte an oder wähle es unter **Profilgebiet**. Ein zweites Gebiet derselben Ebene kannst du danebenstellen. Die Profile weisen bei Zensuswerten aus, für wie viele zugeordnete Rasterzellen Zahlen vorliegen. Mediane beziehen sich auf die Zellwerte. Summen der Rasterwerte können von amtlichen Gebietszahlen abweichen.
+
+Der lokale OSM-Auszug und seine Ableitungen stehen unter der [Open Database License](https://www.openstreetmap.org/copyright). [© OpenStreetMap-Mitwirkende, Stadtauszug von BBBike](https://download.bbbike.org/osm/bbbike/Osnabrueck/).

@@ -2,6 +2,7 @@ import csv
 from io import TextIOWrapper
 import json
 from pathlib import Path
+from shutil import copytree
 from zipfile import ZipFile
 
 import geopandas as gpd
@@ -13,10 +14,23 @@ from shapely import box
 
 from pipeline.__main__ import run
 from pipeline.grid import build_grid, grid_id
+from pipeline.osm import osm_metrics
 from pipeline.zensus import decode_value, load_observations
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_osm_overlap_and_point_assignment():
+    # Synthetic polygons and points on a shared edge.
+    zones = gpd.GeoSeries([box(0, 0, 10, 10), box(10, 0, 20, 10)], crs=3035)
+    footprints = gpd.GeoDataFrame(geometry=[box(0, 0, 8, 8), box(4, 0, 12, 8)], crs=3035)
+    points = gpd.GeoDataFrame(geometry=[box(9, 4, 11, 6).centroid], crs=3035)
+    metrics = osm_metrics(zones, {"green": footprints, "buildings": footprints, "poi": points})
+    assert metrics["green_m2"].tolist() == [80, 16]
+    assert metrics["buildings_m2"].tolist() == [80, 16]
+    assert metrics["buildings_count"].tolist() == [2, 0]
+    assert metrics["poi_count"].tolist() == [1, 0]
 
 
 def test_crs_axis_order_and_id():
@@ -75,20 +89,22 @@ def test_real_import_and_repeatability(tmp_path):
     raw = ROOT / "data/raw"
     census = yaml.safe_load((ROOT / "config/sources/zensus2022.yaml").read_text())
     datasets = census["datasets"]
-    required = ("osnabrueck.geojson", *(source["filename"] for source in datasets.values()))
+    region = yaml.safe_load((ROOT / "config/regions/osnabrueck.yaml").read_text())
+    required = (region["boundary"]["filename"], *(source["filename"] for source in datasets.values()),
+                *(source["filename"] for source in region["areas"].values()), region["osm"]["filename"])
     if not all((raw / name).is_file() for name in required):
         pytest.skip("Für den Integrationstest zuerst die Datenpipeline ausführen.")
-    (tmp_path / "config").symlink_to(ROOT / "config", target_is_directory=True)
+    copytree(ROOT / "config", tmp_path / "config")
     (tmp_path / "data").mkdir()
     (tmp_path / "data/raw").symlink_to(raw, target_is_directory=True)
     run(tmp_path, "osnabrueck", offline=True)
     output = tmp_path / "frontend/public/atlas"
     first = {path.name: path.read_bytes() for path in output.iterdir()}
     mart = tmp_path / "data/processed/osnabrueck"
-    first_mart = {path.name: path.read_bytes() for path in mart.iterdir()}
+    first_mart = {path.relative_to(mart): path.read_bytes() for path in mart.rglob("*.parquet")}
     run(tmp_path, "osnabrueck", offline=True)
     assert first == {path.name: path.read_bytes() for path in output.iterdir()}
-    assert first_mart == {path.name: path.read_bytes() for path in mart.iterdir()}
+    assert first_mart == {path.relative_to(mart): path.read_bytes() for path in mart.rglob("*.parquet")}
 
     grid = gpd.read_parquet(mart / "dim_grid.parquet")
     bridge = pd.read_parquet(mart / "bridge_grid_region.parquet")
@@ -98,7 +114,7 @@ def test_real_import_and_repeatability(tmp_path):
     assert (grid.geometry.area == 10000).all()
     assert bridge.area_share.between(0, 1, inclusive="right").all()
     assert (bridge.area_share < 1).any()
-    assert (output / "cells.geojson").stat().st_size < 8_000_000
+    assert (output / "cells.geojson").stat().st_size < 10_000_000
 
     web_cells = {
         feature["id"]: feature["properties"]
@@ -107,8 +123,9 @@ def test_real_import_and_repeatability(tmp_path):
     expected_rows = {
         "population": 4138, "average_age": 4138, "age_groups": 4138,
         "average_household_size": 3705, "household_sizes": 3699, "family_types": 3355,
+        "rent": 2746, "ownership": 3657, "vacancy": 3697, "dwelling_area": 3699,
     }
-    assert facts.indicator_id.nunique() == 30
+    assert facts.indicator_id.nunique() == 34
     for dataset, source in datasets.items():
         ids = set(grid.grid_id)
         with ZipFile(raw / source["filename"]) as archive, archive.open(source["member"]) as member:
@@ -136,3 +153,27 @@ def test_real_import_and_repeatability(tmp_path):
             assert {cell: props[indicator] for cell, props in web_cells.items() if indicator in props} == published
             status_key = f"{indicator}_status"
             assert {cell: props[status_key] for cell, props in web_cells.items() if status_key in props} == statuses
+
+    areas = gpd.read_parquet(mart / "dim_areas.parquet")
+    profiles = json.loads(first["profiles.json"])
+    assert areas.groupby("level").size().to_dict() == {"districts": 118, "neighborhoods": 23}
+    assert len(profiles) == len(areas)
+    assert set(areas.area_id) == {profile["area_id"] for profile in profiles}
+    for level in ("districts", "neighborhoods"):
+        areas_bridge = pd.read_parquet(mart / f"bridge_grid_{level}.parquet")
+        assert areas_bridge.grid_id.is_unique
+        by_area = areas_bridge.groupby("area_id").size()
+        for profile in (item for item in profiles if item["level"] == level):
+            assert profile["cells"] == by_area.get(profile["area_id"], 0)
+            assert 0 <= profile["osm"]["green_m2"] <= profile["area_m2"] + .01
+            cell_ids = areas_bridge.loc[areas_bridge.area_id == profile["area_id"], "grid_id"]
+            values = facts[facts.grid_id.isin(cell_ids) & facts.indicator_id.eq("net_rent")].value.dropna()
+            rent = profile["census"]["net_rent"]
+            assert rent["published"] == len(values)
+            assert rent["value"] == (round(values.median(), 3) if len(values) else None)
+    grid_osm = pd.read_parquet(mart / "osm/grid_metrics.parquet")
+    assert set(grid_osm.grid_id) == set(grid.grid_id)
+    for key in ("buildings", "green", "poi"):
+        objects = gpd.read_parquet(mart / "osm" / f"{key}.parquet")
+        assert objects.osm_id.is_unique and objects.is_valid.all()
+        assert len(objects) == len(json.loads(first[f"{key}.geojson"])["features"]) > 0

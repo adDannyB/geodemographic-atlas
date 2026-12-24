@@ -12,3 +12,29 @@ boundary:
   metadata_url: https://numis.niedersachsen.de/trefferanzeige?docuuid=d0e04028-df9d-45b1-91f7-37655564c9e8
   license: Datenlizenz Deutschland – Namensnennung – Version 2.0
   license_url: https://www.govdata.de/dl-de/by-2-0
+areas:
+  neighborhoods:
+    filename: osnabrueck-stadtteile.geojson
+    url: https://geo.osnabrueck.de/arcgis/rest/services/AdressenUndVerwaltungsgrenzen/MapServer/3/query?where=1%3D1&outFields=%2A&outSR=4326&f=geojson
+    sha256: 6b798ee319a765b04d2102be3b53221e2e3c965a7d0d0bbba68b16edbe50b8c1
+    code_field: Stadtteilnummer
+    name_field: Stadtteilname
+    label: Stadtteile
+    attribution: Stadt Osnabrück (Abrufstand 2026), Stadtteile, aufbereitet
+    metadata_url: https://www.geoportal.de/info/a94aa93f-78fc-46a9-beb3-b886849e46bb
+  districts:
+    filename: osnabrueck-bezirke.geojson
+    url: https://geo.osnabrueck.de/arcgis/rest/services/AdressenUndVerwaltungsgrenzen/MapServer/2/query?where=1%3D1&outFields=%2A&outSR=4326&f=geojson
+    sha256: b0a31c0053180051a4e08683937e4efa81fbed8c6b3e24f651dd7cc17acb4dad
+    code_field: STAT_BEZ
+    name_field: NAME
+    label: Statistische Bezirke
+    attribution: Stadt Osnabrück (Abrufstand 2026), statistische Bezirke, aufbereitet
+    metadata_url: https://numis.niedersachsen.de/trefferanzeige?docuuid=e16cf302-2f3e-42f0-b398-419b1ae6ba5e
+osm:
+  filename: osnabrueck.osm.pbf
+  url: https://download.bbbike.org/osm/bbbike/Osnabrueck/Osnabrueck.osm.pbf
+  metadata_url: https://download.bbbike.org/osm/bbbike/Osnabrueck/
+  attribution: © OpenStreetMap-Mitwirkende, Stadtauszug von BBBike
+  license: Open Database License 1.0 (ODbL)
+  license_url: https://www.openstreetmap.org/copyright

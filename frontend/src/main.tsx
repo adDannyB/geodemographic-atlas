@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowUpRight, Grid2X2, Info, Layers2, Moon, MousePointer2, Sun, Users, X } from 'lucide-react'
-import { date, loadAtlas, number, statusLabels, type Cell, type Indicator, type MapData, type Source, type Theme } from './data'
+import { date, loadAtlas, number, osmLabels, statusLabels, type OsmLayer, type Cell, type Indicator, type MapData, type Source, type Theme } from './data'
 import { MapView } from './MapView'
+import { AreaExplorer, noArea } from './AreaExplorer'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/500.css'
 import '@fontsource/dm-sans/600.css'
@@ -77,6 +78,8 @@ function AtlasView({ data }: { data: MapData }) {
   const [grid, setGrid] = useState(false)
   const [theme, setTheme] = useState<Theme>('dark')
   const [selected, setSelected] = useState<Cell | null>(null)
+  const [areas, setAreas] = useState(noArea)
+  const [osm, setOsm] = useState<OsmLayer[]>([])
   const dialog = useRef<HTMLDialogElement>(null)
   const active = catalog.indicators[indicator]
   const entries = Object.entries(catalog.indicators)
@@ -139,10 +142,27 @@ function AtlasView({ data }: { data: MapData }) {
             <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> Dunkel</button>
           </div>
         </section>
-        <Details selected={selected} indicators={catalog.indicators} activeId={indicator} onClose={() => setSelected(null)} />
+        {!areas.level && <Details selected={selected} indicators={catalog.indicators} activeId={indicator}
+          onClose={() => setSelected(null)} />}
+        {catalog.spatial && <section className="context-layers" aria-label="OSM-Kartenebenen">
+          <h2>OpenStreetMap</h2>
+          {(Object.keys(osmLabels) as OsmLayer[]).map(id => <label key={id} className="control-row grid-toggle">
+            <span><i className={`osm-key osm-${id}`} />{osmLabels[id]}</span>
+            <input type="checkbox" role="switch" checked={osm.includes(id)}
+              onChange={event => {
+                const enabled = event.target.checked
+                setOsm(current => enabled ? [...current, id] : current.filter(layer => layer !== id))
+              }} />
+          </label>)}
+          <small>Datenstand {date(catalog.spatial.osm.snapshot)}</small>
+        </section>}
+        <AreaExplorer data={data} value={areas} onChange={setAreas} />
       </aside>
       <MapView data={data} indicator={indicator} opacity={opacity} grid={grid} theme={theme}
-        selected={selected} onSelect={setSelected} />
+        selected={selected} onSelect={setSelected} areas={areas} osm={osm}
+        onAreaSelect={primary => setAreas(current => ({
+          ...current, primary, comparison: current.comparison === primary ? '' : current.comparison,
+        }))} />
     </main>
     <footer><span>Zensusstichtag <b>{date(active.reference_date)}</b></span><span>INSPIRE · EPSG:3035</span></footer>
     <dialog ref={dialog} aria-labelledby="sources-heading">
@@ -155,6 +175,15 @@ function AtlasView({ data }: { data: MapData }) {
         <SourceEntry source={entry} />
       </section>)}
       <section><h3>Stadtgrenze</h3><SourceEntry source={catalog.boundary} /></section>
+      {catalog.spatial && <>
+        {Object.values(catalog.spatial.areas).map(source => <section key={source.url}>
+          <h3>{source.label}</h3><SourceEntry source={source} />
+        </section>)}
+        <section><h3>Gebäude, Grünflächen und POIs</h3>
+          <p>OSM-Stadtauszug vom {date(catalog.spatial.osm.snapshot)}.</p>
+          <SourceEntry source={catalog.spatial.osm} />
+        </section>
+      </>}
       <section><h3>Grundkarte</h3><p><a href="https://openfreemap.org/" target="_blank" rel="noreferrer">OpenFreeMap</a> · © OpenMapTiles · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende (ODbL)</a></p></section>
       <p>Die Cell-Key-Methode kann Zensuswerte verändern. Ein Strich steht für einen echten oder durch Geheimhaltung auf null geänderten Wert. Fehlende Einträge können ebenfalls durch Geheimhaltung bedingt sein. Veröffentlichte Teilsummen können vom Gesamtwert abweichen.</p>
     </dialog>

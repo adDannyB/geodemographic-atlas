@@ -2,6 +2,9 @@ import type { FeatureCollection, Polygon, MultiPolygon } from 'geojson'
 import type { LngLatBoundsLike } from 'maplibre-gl'
 
 export type Theme = 'dark' | 'light'
+export type AreaLevel = 'neighborhoods' | 'districts'
+export const osmLabels = { buildings: 'OSM-Gebäude', green: 'OSM-Grünflächen', poi: 'OSM-POIs' }
+export type OsmLayer = keyof typeof osmLabels
 export type Source = {
   attribution: string
   url: string
@@ -25,6 +28,18 @@ export type Indicator = Source & {
   palette: string[]
 }
 export type Cell = { grid_id: string; area_share: number } & Record<string, string | number | null>
+export type CensusSummary = { value: number | null; published: number; uncertain: number }
+export type AreaProfile = {
+  area_id: string
+  level: AreaLevel
+  code: string
+  name: string
+  area_m2: number
+  cells: number
+  census: Record<string, CensusSummary>
+  osm: { buildings_count: number; buildings_m2: number; green_m2: number; poi_count: number }
+}
+export type Areas = FeatureCollection<Polygon | MultiPolygon, Pick<AreaProfile, 'name' | 'area_id' | 'level' | 'code'>>
 export type Atlas = {
   schema_version: number
   region: { name: string; ags: string }
@@ -34,15 +49,22 @@ export type Atlas = {
   indicators: Record<string, Indicator>
   boundary: Source
   basemaps: Record<Theme, string>
+  spatial?: {
+    areas: Record<AreaLevel, Source & { label: string }>
+    osm: Source & { snapshot: string }
+  }
 }
 export type MapData = {
   catalog: Atlas
   cells: FeatureCollection<Polygon, Cell>
   boundary: FeatureCollection<Polygon | MultiPolygon>
+  spatial?: { areas: Areas; profiles: AreaProfile[] }
 }
 
+export const atlasUrl = (file: string) => import.meta.env.BASE_URL + 'atlas/' + file
+
 async function read<T>(file: string): Promise<T> {
-  const response = await fetch(import.meta.env.BASE_URL + 'atlas/' + file)
+  const response = await fetch(atlasUrl(file))
   if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
     throw new Error('Datenexport fehlt. Bitte zuerst die Datenpipeline ausführen.')
   }
@@ -57,7 +79,9 @@ export async function loadAtlas(): Promise<MapData> {
   if (![1, 2].includes(catalog.schema_version) || catalog.cell_count !== cells.features.length) {
     throw new Error('Der Datenexport ist inkonsistent. Bitte die Datenpipeline erneut ausführen.')
   }
-  return { catalog, cells, boundary }
+  if (!catalog.spatial) return { catalog, cells, boundary }
+  const [areas, profiles] = await Promise.all([read<Areas>('areas.geojson'), read<AreaProfile[]>('profiles.json')])
+  return { catalog, cells, boundary, spatial: { areas, profiles } }
 }
 
 export const number = new Intl.NumberFormat('de-DE')

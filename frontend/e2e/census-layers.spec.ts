@@ -13,9 +13,9 @@ test('renders age, household and family layers from the official Osnabrück expo
   const layers = page.getByRole('combobox', { name: 'Weitere Kartenebenen' })
   const legend = page.getByRole('region', { name: 'Farblegende' })
   const details = page.getByRole('region', { name: 'Zelldetails' })
-  await expect(layers.locator('optgroup')).toHaveCount(3)
+  await expect(layers.locator('optgroup')).toHaveCount(4)
   const options = layers.locator('optgroup option')
-  await expect(options).toHaveCount(28)
+  await expect(options).toHaveCount(32)
   for (const { id, label } of await options.evaluateAll(nodes => nodes.map(node => {
     const option = node as HTMLOptionElement
     return { id: option.value, label: option.label }

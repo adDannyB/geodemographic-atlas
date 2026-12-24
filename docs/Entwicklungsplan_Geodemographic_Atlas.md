@@ -62,9 +62,15 @@ Die Quellzeilen können je Kategorie ein Strichzeichen enthalten. Laut Destatis 
 
 Die Pipeline liest jedes Archiv einmal ein und schreibt alle 30 Kartenindikatoren in die lange Faktentabelle. Der Webexport mit Schema 2 speichert fehlende Merkmale ohne Property und behält Qualitätskennzeichen für Striche und Unsicherheit. Die Browsertests prüfen Kartenwechsel, Farbgebung, Legenden, amtliche Werte in Zelldetails und den Quellenkatalog.
 
-Wohnen, statistische Bezirke und Stadtteile, OSM-Merkmale sowie Gebietsprofile und Vergleiche bleiben im Ausbauplan offen.
+### Wohnen, Gebietsgrenzen und OpenStreetMap
 
-Geschätzter Aufwand: 4–8 Stunden.
+- Vier weitere 100-m-Zensus-Ebenen decken Nettokaltmiete je Quadratmeter, Eigentümerquote, Leerstandsquote und Wohnfläche je Wohnung ab. In Osnabrück enthalten die Originaldateien dazu 2.746, 3.657, 3.697 und 3.699 Quellzeilen. Striche und Unsicherheitskennzeichen bleiben erhalten. [Destatis – Wohnungsmerkmale in Gitterzellen](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_publikationen.html)
+- Die amtlichen Layer 3 und 2 des städtischen ArcGIS-Diensts liefern 23 Stadtteile und 118 statistische Bezirke. Die Stadtteilnummer und der Bezirksschlüssel dienen als stabile Kennungen. Die Webgeometrien sind für die Anzeige leicht vereinfacht, räumliche Berechnungen verwenden die amtlichen Originalgrenzen in EPSG:3035. [Stadt Osnabrück – Verwaltungsgrenzen und statistische Bezirke](https://www.geoportal.de/info/a94aa93f-78fc-46a9-beb3-b886849e46bb)
+- Der BBBike-Auszug vom 19. Dezember 2026 liefert 35.502 Gebäudeobjekte, 3.026 Grünflächenobjekte und 1.131 POIs innerhalb der Stadtgrenze. Das PBF wird lokal aufbereitet. PyOsmium setzt Flächen aus OSM-Ways und Multipolygonen zusammen. Grünflächen umfassen unter anderem Parks, Gärten, Wiesen und Wald. Sie können privat oder unzugänglich sein. Die POI-Auswahl umfasst Bildung und Betreuung, Gesundheit, Kultur, Gastronomie, Nahversorgung und Spielplätze. Erfasst werden getaggte Knoten und Flächen. Flächen-POIs erhalten einen Innenpunkt. Die Objektanzahl beschreibt OSM-Einträge, einschließlich separat gemappter Einträge für denselben Ort. [© OpenStreetMap-Mitwirkende](https://www.openstreetmap.org/copyright) · [BBBike – Stadtauszug Osnabrück](https://download.bbbike.org/osm/bbbike/Osnabrueck/)
+- Rasterzellen werden je Gebietsebene über ihren Mittelpunkt höchstens einmal zugeordnet. 11.971 Mittelpunkte liegen in einer der amtlichen Geometrien je Ebene. Das Stadtgrenzraster enthält zusätzlich angeschnittene Randzellen mit Mittelpunkt außerhalb der Gebiete. Diese Zellen haben keine Gebietszuordnung. Zensusprofile zeigen Summen veröffentlichter Rasterzahlen und bei Durchschnittswerten oder Quoten den Median der verfügbaren Zellwerte. Die Angabe je Zeile nennt verfügbare, zugeordnete und statistisch unsichere Zellen. Ein Profilvergleich ist für zwei Gebiete derselben Ebene verfügbar.
+- OSM-Gebäudezahlen und POIs werden über Innen- bzw. Kartenpunkte verteilt. Gebäudegrundflächen und Grünflächen werden mit den Zielgeometrien verschnitten. Die Vereinigung überlappender Teile verhindert Doppelzählung der Fläche. Zur weiteren Analyse liegen OSM-Geometrien und Rasterkennzahlen in separaten Parquet-Dateien vor. Der Webatlas lädt die OSM-Objekte erst beim Einschalten der jeweiligen Ebene.
+
+Die Browserabnahme umfasst die vier Wohnungsebenen, alle drei OSM-Ebenen, einen POI-Klick, Stadtteil- und Bezirksprofile sowie den Vergleich auf beiden Gebietsebenen.
 
 ## Meilenstein 4 – Advanced Visualization
 
