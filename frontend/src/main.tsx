@@ -4,6 +4,8 @@ import { ArrowUpRight, Grid2X2, Info, Layers2, Moon, MousePointer2, Sun, Users, 
 import { date, loadAtlas, number, osmLabels, statusLabels, type OsmLayer, type Cell, type Indicator, type MapData, type Source, type Theme } from './data'
 import { MapView } from './MapView'
 import { AreaExplorer, noArea } from './AreaExplorer'
+import { BivariateLegend, HeightLegend, ModePicker } from './VisualizationControls'
+import { heightIndicator, type ViewMode } from './visualization'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/500.css'
 import '@fontsource/dm-sans/600.css'
@@ -30,15 +32,16 @@ function Legend({ indicator }: { indicator: Indicator }) {
   </section>
 }
 
-function Details({ selected, indicators, activeId, onClose }: {
-  selected: Cell | null; indicators: Record<string, Indicator>; activeId: string; onClose: () => void
+function Details({ selected, indicators, activeId, mode, secondary, onClose }: {
+  selected: Cell | null; indicators: Record<string, Indicator>; activeId: string; mode: ViewMode
+  secondary: string; onClose: () => void
 }) {
   const topic = indicators[activeId].topic
   const entries = Object.entries(indicators).filter(([, entry]) => entry.topic === topic)
-  const row = ([id, indicator]: [string, Indicator]) => {
+  const row = ([id, indicator]: [string, Indicator], role = '') => {
     const value = selected?.[id]
     const status = String(selected?.[id + '_status'] ?? (typeof value === 'number' ? 'valid' : 'missing'))
-    return <div key={id}><dt>{indicator.label}</dt><dd>
+    return <div key={id}><dt>{role}{indicator.label}</dt><dd>
       {typeof value === 'number' && <strong>{new Intl.NumberFormat('de-DE', {
         minimumFractionDigits: indicator.precision, maximumFractionDigits: indicator.precision,
       }).format(value)} {indicator.unit}</strong>}
@@ -50,11 +53,17 @@ function Details({ selected, indicators, activeId, onClose }: {
       onClick={onClose} aria-label="Zellauswahl schließen"><X size={16} /></button>}</div>
     {selected ? <>
       <code>{selected.grid_id}</code>
-      {entries.length <= 2 ? <dl>{entries.map(row)}</dl> : <>
+      {mode === 'bivariate' ? <dl>
+        {row([activeId, indicators[activeId]], 'X · ')}
+        {row([secondary, indicators[secondary]], 'Y · ')}
+      </dl> : mode === '3d' ? <dl>
+        {row([activeId, indicators[activeId]], activeId === heightIndicator ? 'Farbe und Höhe · ' : 'Farbe · ')}
+        {activeId !== heightIndicator && row([heightIndicator, indicators[heightIndicator]], 'Höhe · ')}
+      </dl> : entries.length <= 2 ? <dl>{entries.map(entry => row(entry))}</dl> : <>
         <dl>{row([activeId, indicators[activeId]])}</dl>
         <details key={topic} className="more-values">
           <summary>Weitere Werte · {topic}</summary>
-          <dl>{entries.filter(([id]) => id !== activeId).map(row)}</dl>
+          <dl>{entries.filter(([id]) => id !== activeId).map(entry => row(entry))}</dl>
         </details>
       </>}
       {selected.area_share < 1 && <p className="edge">Randzelle · {new Intl.NumberFormat('de-DE', {
@@ -74,6 +83,8 @@ function SourceEntry({ source }: { source: Source }) {
 function AtlasView({ data }: { data: MapData }) {
   const { catalog } = data
   const [indicator, setIndicator] = useState(Object.keys(catalog.indicators)[0])
+  const [mode, setMode] = useState<ViewMode>('flat')
+  const [secondary, setSecondary] = useState('average_age')
   const [opacity, setOpacity] = useState(.86)
   const [grid, setGrid] = useState(false)
   const [theme, setTheme] = useState<Theme>('dark')
@@ -83,6 +94,8 @@ function AtlasView({ data }: { data: MapData }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const active = catalog.indicators[indicator]
   const entries = Object.entries(catalog.indicators)
+  const secondaryId = secondary !== indicator && catalog.indicators[secondary]
+    ? secondary : entries.find(([id]) => id !== indicator)![0]
   const baseline = entries.filter(([, entry]) => !entry.topic || entry.topic === 'Bevölkerung')
   const topics = new Map<string, typeof entries>()
   for (const [id, entry] of entries) {
@@ -109,26 +122,47 @@ function AtlasView({ data }: { data: MapData }) {
           <div className="eyebrow"><span /> Zensus im Raster</div>
           <h1>{catalog.region.name}</h1>
           <p>100 × 100 m <span>·</span> {number.format(catalog.cell_count)} Rasterzellen</p>
+          <ModePicker value={mode} onChange={setMode} />
         </div>
         <section className="indicators" aria-label="Merkmale">
           <h2>Merkmal</h2>
-          {baseline.map(([id, entry]) => {
-            const Icon = id === 'population' ? Users : Layers2
-            return <button key={id} type="button" className="indicator" aria-pressed={id === indicator}
-              onClick={() => setIndicator(id)}>
-              <Icon size={17} /> <span>{entry.label}</span><i />
-            </button>
-          })}
-          {topics.size > 0 && <select className="indicator-select" aria-label="Weitere Kartenebenen"
-            value={topics.has(active.topic ?? '') ? indicator : ''}
-            onChange={event => setIndicator(event.target.value)}>
-            <option value="" disabled>Weitere Kartenebenen …</option>
-            {[...topics].map(([topic, options]) => <optgroup key={topic} label={topic}>
-              {options.map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
-            </optgroup>)}
-          </select>}
+          {mode === 'bivariate' ? <>
+            <label className="axis-picker">Merkmal X
+              <select className="indicator-select" value={indicator} onChange={event => {
+                if (event.target.value === secondaryId) setSecondary(indicator)
+                setIndicator(event.target.value)
+              }}>
+                {entries.map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+              </select>
+            </label>
+            <label className="axis-picker">Merkmal Y
+              <select className="indicator-select" value={secondaryId} onChange={event => setSecondary(event.target.value)}>
+                {entries.filter(([id]) => id !== indicator).map(([id, entry]) =>
+                  <option key={id} value={id}>{entry.label}</option>)}
+              </select>
+            </label>
+          </> : <>
+            {baseline.map(([id, entry]) => {
+              const Icon = id === 'population' ? Users : Layers2
+              return <button key={id} type="button" className="indicator" aria-pressed={id === indicator}
+                onClick={() => setIndicator(id)}>
+                <Icon size={17} /> <span>{entry.label}</span><i />
+              </button>
+            })}
+            {topics.size > 0 && <select className="indicator-select" aria-label="Weitere Kartenebenen"
+              value={topics.has(active.topic ?? '') ? indicator : ''}
+              onChange={event => setIndicator(event.target.value)}>
+              <option value="" disabled>Weitere Kartenebenen …</option>
+              {[...topics].map(([topic, options]) => <optgroup key={topic} label={topic}>
+                {options.map(([id, entry]) => <option key={id} value={id}>{entry.label}</option>)}
+              </optgroup>)}
+            </select>}
+          </>}
         </section>
-        <Legend indicator={active} />
+        {mode === 'bivariate' ? <BivariateLegend x={active} y={catalog.indicators[secondaryId]} /> : <>
+          <Legend indicator={active} />
+          {mode === '3d' && <HeightLegend />}
+        </>}
         <section className="display" aria-label="Darstellung">
           <h2>Darstellung</h2>
           <label className="control-row" htmlFor="transparency">Transparenz <output>{Math.round((1 - opacity) * 100)} %</output></label>
@@ -142,7 +176,8 @@ function AtlasView({ data }: { data: MapData }) {
             <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> Dunkel</button>
           </div>
         </section>
-        {!areas.level && <Details selected={selected} indicators={catalog.indicators} activeId={indicator}
+        {!areas.level && <Details selected={selected} indicators={catalog.indicators} activeId={indicator} mode={mode}
+          secondary={secondaryId}
           onClose={() => setSelected(null)} />}
         {catalog.spatial && <section className="context-layers" aria-label="OSM-Kartenebenen">
           <h2>OpenStreetMap</h2>
@@ -158,7 +193,7 @@ function AtlasView({ data }: { data: MapData }) {
         </section>}
         <AreaExplorer data={data} value={areas} onChange={setAreas} />
       </aside>
-      <MapView data={data} indicator={indicator} opacity={opacity} grid={grid} theme={theme}
+      <MapView data={data} indicator={indicator} secondary={secondaryId} mode={mode} opacity={opacity} grid={grid} theme={theme}
         selected={selected} onSelect={setSelected} areas={areas} osm={osm}
         onAreaSelect={primary => setAreas(current => ({
           ...current, primary, comparison: current.comparison === primary ? '' : current.comparison,

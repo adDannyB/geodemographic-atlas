@@ -132,3 +132,29 @@ dialog section { border-top: 1px solid var(--border); margin-top: 12px; padding-
 @media (max-width: 760px) {
   .area-profile { grid-column: 1 / -1; }
 }
+
+.mode-picker { margin-top: 15px; }
+.mode-picker button { padding: 6px; font-size: 12px; }
+.axis-picker { display: block; color: var(--muted); font-size: 11px; margin-top: 8px; }
+.axis-picker .indicator-select { margin-top: 2px; }
+.bivariate > p { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.bivariate table { width: 100%; margin-top: 3px; table-layout: fixed; border-spacing: 3px; }
+.bivariate th { font-size: 10px; font-weight: 500; text-align: center; padding: 0; color: var(--muted); }
+.bivariate td { height: 23px; border-radius: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); }
+.height-legend { color: var(--muted); font-size: 11px; margin-top: 8px; }
+.camera-controls, .map-export { position: absolute; color: #eef4ea; }
+.camera-controls { bottom: 42px; left: 12px; width: min(154px, 42%); padding: 7px 10px 4px; background: #1c231ef2; border: 1px solid #4d594e; border-radius: 7px; }
+.camera-controls label { display: block; font-size: 11px; }
+.camera-controls label span { float: right; color: #c9ef77; }
+.camera-controls input[type=range] { display: block; margin: 3px 0 5px; }
+.map-export { bottom: 38px; right: 12px; display: grid; justify-items: end; gap: 5px; max-width: 52%; }
+.map-export button { display: flex; align-items: center; gap: 7px; min-height: 34px; padding: 5px 9px; font-size: 12px; background: #1c231ef2; border-color: #4d594e; }
+.map-export button:disabled { opacity: .7; cursor: wait; }
+.map-export p { background: #1c231ef2; border: 1px solid #4d594e; border-radius: 6px; padding: 4px 8px; font-size: 11px; }
+@media (max-width: 760px) {
+  .mode-picker { max-width: 360px; }
+  .height-legend { grid-column: 1 / -1; }
+  .bivariate table { border-spacing: 2px; }
+  .bivariate th { font-size: 9px; }
+}

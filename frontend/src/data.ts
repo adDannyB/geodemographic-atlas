@@ -11,6 +11,7 @@ export type Source = {
   license: string
   license_url: string
   metadata_url?: string
+  retrieved_at?: string | null
 }
 export type Indicator = Source & {
   label: string

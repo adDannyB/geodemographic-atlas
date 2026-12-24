@@ -83,7 +83,13 @@ Aufgaben:
 
 Ergebnis: Erweiterte visuelle Analyse- und Storytelling-Funktionen.
 
-Geschätzter Aufwand: 4–8 Stunden.
+Die drei Ansichten verwenden dasselbe amtliche 100-m-Raster. MapLibre zeichnet die interaktive 3D-Ansicht mit nativen `fill-extrusion`-Layern. Säulenhöhe und Bevölkerung verhalten sich linear mit 2 m je veröffentlichter Person. Nullwerte und unveröffentlichte Einwohnerzahlen erzeugen keine Säule. Die Farbe folgt dem gewählten Merkmal. Die Kameraregler ändern Neigung und Drehung; die Zellen bleiben abfragbar. [MapLibre Style Specification](https://maplibre.org/maplibre-style-spec/layers/#fill-extrusion)
+
+Die bivariate Ansicht kombiniert zwei verschiedene Indikatoren. Für jeden Indikator bilden der zweite und dritte Grenzwert der bestehenden Farbskala drei feste Intervalle. Die Untergrenze einer Klasse ist eingeschlossen, die Obergrenze ist ausgeschlossen. Die neun Farben werden aus der X- und Y-Klasse bestimmt. Die Tabelle in der Legende und die Abbildung im Export verwenden dieselben Grenzen und Farben. Werte ohne eindeutige Zahl erscheinen grau. Numerische Werte mit dem amtlichen Unsicherheitsvermerk bleiben klassifizierbar. Der Vermerk ist weiterhin in den Zelldetails sichtbar.
+
+Der PNG-Export übernimmt den aktuell gerenderten Kartenausschnitt einschließlich Perspektive und aktiver Geometrieebenen. Die eingebettete Beschriftung nennt Merkmale, Skalen, Zensusstichtag und Tabellenveröffentlichungen, außerdem Quellen und Lizenzen von sichtbaren Grenzen, Grundkarte und bei Bedarf den gesonderten Datenstand des OSM-Auszuges. Der Bildausschnitt richtet sich nach dem sichtbaren Kartenfenster.
+
+Die Browserabnahme prüft Kamera und Zellabfrage in 3D, Kombination und Wechsel der bivariaten Klassen sowie echte PNG-Downloads mit Karteninhalt, Legende und Datumsangaben.
 
 ## Nachfolgender Ausbau
 

@@ -17,6 +17,12 @@ npm run dev
 
 Öffne [den Atlas](http://localhost:5173/). Die Pipeline prüft amtliche Quelldateien gegen konfigurierte SHA-256-Prüfsummen. Für den laufend aktualisierten BBBike-Auszug protokolliert sie Prüfsumme, Abrufdatum und den Datenstand im PBF-Header. Ein erneuter Lauf mit bereits vollständigem Cache funktioniert mit `--offline`. Der Webexport wird beim nächsten Regionenlauf ausgetauscht.
 
+## Kartenansicht und Export
+
+- **3D** zeichnet pro Rasterzelle eine Säule mit 2 m Kartenhöhe je veröffentlichter Person. Das gewählte Merkmal bestimmt die Farbe. Neigung und Drehung lassen sich über die Kartenregler oder direkt auf der Karte steuern.
+- **Bivariat** kombiniert zwei verschiedene Merkmale. Die 3×3-Legende ordnet X horizontal und Y vertikal an. Grau kennzeichnet eine Zelle, für die mindestens einer der beiden Zahlenwerte fehlt oder uneindeutig ist.
+- **PNG exportieren** speichert den aktuellen Kartenausschnitt mit der passenden Legende, den Quellen der sichtbaren Ebenen und ihren Datenständen. In 3D bleibt die gewählte Perspektive im Bild erhalten.
+
 ## Prüfen
 
 ```bash

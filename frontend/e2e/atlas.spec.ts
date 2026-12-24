@@ -64,4 +64,7 @@ test('keeps census cells available when the basemap style cannot load', async ({
   await expect(map).toHaveAttribute('data-ready', 'true')
   await expect(map.getByRole('status')).toContainText('Online-Grundkarte')
   await expect(page.getByRole('region', { name: 'Farblegende' })).toContainText('Personen je Zelle')
+  const pending = page.waitForEvent('download')
+  await map.getByRole('button', { name: 'Karte als PNG exportieren' }).click()
+  expect((await pending).suggestedFilename()).toMatch(/flat-population\.png$/)
 })
