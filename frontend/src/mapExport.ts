@@ -1,9 +1,10 @@
 import type { Map } from 'maplibre-gl'
 import type { AreaSelection } from './AreaExplorer'
+import type { HistorySelection } from './HistoryControls'
 import { date, osmLabels, type MapData, type OsmLayer, type Source } from './data'
 import {
   bivariateBreaks, bivariateColumns, bivariateRows, heightIndicator, metersPerPerson,
-  modeLabels, noValueColor, pairColor, rangeLabels, type ViewMode,
+  changeScale, historyLabels, modeLabels, noValueColor, pairColor, rangeLabels, type ViewMode,
 } from './visualization'
 
 type ExportOptions = {
@@ -11,6 +12,7 @@ type ExportOptions = {
   mode: ViewMode
   indicator: string
   secondary: string
+  history: HistorySelection
   basemapReady: boolean
   areas: AreaSelection
   osm: OsmLayer[]
@@ -36,8 +38,9 @@ function waitForFrame<T>(map: Map, event: 'idle' | 'render', action: () => T) {
 }
 
 function exportLayout(context: CanvasRenderingContext2D, width: number, options: ExportOptions, draw: boolean) {
-  const { data: { catalog, spatial }, mode, indicator, secondary, areas, osm, basemapReady } = options
-  const x = catalog.indicators[indicator]
+  const { data: { catalog, spatial }, mode, indicator, secondary, history, areas, osm, basemapReady } = options
+  const historical = mode === 'history' ? catalog.history?.indicators[history.indicator] : undefined
+  const x = catalog.indicators[historical ? history.indicator : indicator]
   const y = catalog.indicators[secondary]
   const margin = 24
   let cursor = 0
@@ -78,7 +81,8 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
     header() {
       cursor = 16
       text(`${catalog.region.name} · ${modeLabels[mode]}`, 28, true, '#f2f6ec')
-      text(mode === 'bivariate' ? `${x.label} × ${y.label}` : x.label, 16, true)
+      text(historical ? `${x.label} · ${historyLabels[history.layer]} (2011 → 2022)` :
+        mode === 'bivariate' ? `${x.label} × ${y.label}` : x.label, 16, true)
       text(`GeoDemographic Atlas · INSPIRE-Raster ${catalog.resolution_m} × ${catalog.resolution_m} m`)
       return cursor + 14
     },
@@ -112,12 +116,16 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
         }
         cursor += 21
       } else {
-        text(`Farbe · ${x.label} (${x.unit})`)
-        if (x.numeric_count === 0) text('Für dieses Merkmal sind im Stadtgebiet keine Zahlenwerte veröffentlicht.')
+        const change = historical && history.layer === 'change' ? changeScale(historical) : undefined
+        const { palette, breaks } = change ?? x
+        const count = change ? historical?.paired_count :
+          historical && history.layer === '2011' ? historical.historical_count : x.numeric_count
+        text(change ? `2022 minus 2011 · ${x.unit} je Zelle` : `Farbe · ${x.label} (${x.unit})`)
+        if (count === 0) text('Für diese Ebene liegen im Stadtgebiet keine Zahlenwerte vor.')
         else {
-          const columns = Math.min(115, (width - 2 * margin) / x.palette.length)
-          const ranges = rangeLabels(x.breaks)
-          for (const [index, color] of x.palette.entries()) {
+          const columns = Math.min(115, (width - 2 * margin) / palette.length)
+          const ranges = change?.labels ?? rangeLabels(breaks)
+          for (const [index, color] of palette.entries()) {
             const left = margin + index * columns
             swatch(color, left, cursor + 3, columns - 3, 12)
             context.font = '13px system-ui'
@@ -126,16 +134,24 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
           }
           cursor += 39
         }
-        text('Grau · ohne eindeutigen Zahlenwert')
+        text(change ? 'Grau · kein Vergleichswert für die Zelle' : 'Grau · ohne eindeutigen Zahlenwert')
         if (mode === '3d') text(`Säulenhöhe · ${metersPerPerson} m je veröffentlichter Person. Bei 0 oder ohne Einwohnerwert erscheint keine Säule.`)
       }
 
       cursor += 7
       text('Quellen und Datenstand', 16, true, '#f2f6ec')
-      const indicators = [...new Set([indicator, ...(mode === 'bivariate' ? [secondary] : []),
-        ...(mode === '3d' ? [heightIndicator] : [])])].map(id => catalog.indicators[id])
-      text(`Zensusstichtag ${[...new Set(indicators.map(entry => date(entry.reference_date)))].join(' · ')} · ${x.attribution} · ${x.license}`, 13)
-      for (const entry of indicators) if (entry.release) text(`${entry.label} · Veröffentlichung ${entry.release}`, 13)
+      if (historical) {
+        const before = historical.historical
+        text(`Zensusstichtage ${date(before.reference_date)} und ${date(x.reference_date)}`, 13)
+        text(`${before.attribution} · ${before.title} · Veröffentlichung ${before.release} · ${before.license}`, 13)
+        text(`${x.attribution} · ${x.title ?? x.label} · Veröffentlichung ${x.release ?? 'laut Quellenkatalog'} · ${x.license}`, 13)
+        text('Gleiche Rasterzellen · 2011 mit SAFE, 2022 mit Cell-Key. Kleine Differenzen können methodisch bedingt sein.', 13)
+      } else {
+        const indicators = [...new Set([indicator, ...(mode === 'bivariate' ? [secondary] : []),
+          ...(mode === '3d' ? [heightIndicator] : [])])].map(id => catalog.indicators[id])
+        text(`Zensusstichtag ${[...new Set(indicators.map(entry => date(entry.reference_date)))].join(' · ')} · ${x.attribution} · ${x.license}`, 13)
+        for (const entry of indicators) if (entry.release) text(`${entry.label} · Veröffentlichung ${entry.release}`, 13)
+      }
       text(`Stadtgrenze · ${source(catalog.boundary)}`, 13)
       if (areas.level && catalog.spatial) {
         const areaSource = catalog.spatial.areas[areas.level]
@@ -192,9 +208,10 @@ export async function saveMapPng(map: Map, getOptions: () => ExportOptions) {
   if (!blob) throw new Error('Die PNG-Datei konnte nicht erstellt werden.')
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
-  const { data, mode, indicator, secondary } = options
+  const { data, mode, indicator, secondary, history } = options
   const pair = mode === 'bivariate' ? `-${secondary}` : ''
-  link.download = `atlas-${data.catalog.region.ags}-${mode}-${indicator}${pair}.png`
+  const layer = mode === 'history' ? `${history.indicator}-${history.layer}` : `${indicator}${pair}`
+  link.download = `atlas-${data.catalog.region.ags}-${mode}-${layer}.png`
   link.href = url
   link.click()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)

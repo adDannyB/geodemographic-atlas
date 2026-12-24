@@ -1,0 +1,42 @@
+reference_date: '2011-05-09'
+attribution: Statistische Ämter des Bundes und der Länder, Zensus 2011, aufbereitet
+license: Datenlizenz Deutschland – Namensnennung – Version 2.0
+license_url: https://www.govdata.de/dl-de/by-2-0
+methodology_url: https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/Methoden/vergleichbarkeit.html
+datasets:
+  population_2011:
+    title: Einwohnerzahl je Hektar
+    filename: population_2011.zip
+    url: https://www.destatis.de/static/DE/zensus/2011_gitterdaten/Download-Tabelle_Einwohnerzahl_im_100_Meter_Gitter.zip
+    sha256: a18c13463ca35c482730b60b13314fa465109ac38e89b3edb1c28e7218351288
+    member: Zensus2011_Einwohnerzahl_100m_Gitter.csv
+    release: 2015-04-23 (Version 1)
+    format: population
+    indicators:
+      population:
+        positive_breaks: [5, 25]
+  demographics_2011:
+    title: Bevölkerung je Hektar
+    filename: demographics_2011.zip
+    url: https://www.destatis.de/static/DE/zensus/2011_gitterdaten/Download-Tabelle_Bevoelkerung_im_100_Meter_Gitter.zip
+    sha256: 3d99e70ea6d4b263e005b0817376d53beebd1007fd1ff9c21a9b6535f2c8d9ba
+    member: Bevoelkerung100M.csv
+    release: 2018-02-13 (Version 1)
+    format: category
+    category: ALTER_KURZ
+    indicators:
+      age_under_18:
+        code: 1
+        positive_breaks: &age_breaks [4, 15]
+      age_18_29:
+        code: 2
+        positive_breaks: *age_breaks
+      age_30_49:
+        code: 3
+        positive_breaks: *age_breaks
+      age_50_64:
+        code: 4
+        positive_breaks: *age_breaks
+      age_65_plus:
+        code: 5
+        positive_breaks: *age_breaks

@@ -3,9 +3,11 @@ import {
   bivariateBreaks, bivariateColumns, bivariateRows, metersPerPerson, modeLabels, pairColor, rangeLabels, type ViewMode,
 } from './visualization'
 
-export function ModePicker({ value, onChange }: { value: ViewMode; onChange: (mode: ViewMode) => void }) {
+export function ModePicker({ value, history, onChange }: {
+  value: ViewMode; history: boolean; onChange: (mode: ViewMode) => void
+}) {
   return <div className="mode-picker themes" role="group" aria-label="Kartenansicht">
-    {Object.entries(modeLabels).map(([id, label]) => <button key={id} type="button"
+    {Object.entries(modeLabels).filter(([id]) => id !== 'history' || history).map(([id, label]) => <button key={id} type="button"
       aria-pressed={id === value} onClick={() => onChange(id as ViewMode)}>{label}</button>)}
   </div>
 }

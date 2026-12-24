@@ -93,13 +93,32 @@ Die Browserabnahme prüft Kamera und Zellabfrage in 3D, Kombination und Wechsel 
 
 ## Nachfolgender Ausbau
 
-- Historische Zensus-Daten und vergleichbare Zeitstände integrieren.
+- Historische Zensus-Daten und vergleichbare Zeitstände integrieren. Für Osnabrück umgesetzt.
 - Geodemografische Clusteranalyse durchführen und validieren.
 - Weitere Regionen als Konfiguration ergänzen.
 - Raumbezogene Kachelung und PMTiles erproben.
 - Bei Bedarf API, automatisierte Datenaktualisierung und Hosting ergänzen.
 
 Dafür gibt es noch keine belastbare Aufwandsschätzung.
+
+### Historischer Zensusvergleich für Osnabrück
+
+Der Vergleich verwendet die amtlichen 100-m-Archive **Einwohnerzahl je Hektar** und **Bevölkerung je Hektar** für den 9. Mai 2011 sowie die entsprechenden Zensus-2022-Tabellen für den 15. Mai 2022. Die alten Gitter-IDs werden auf die INSPIRE-Zell-ID in EPSG:3035 abgebildet. Der Import prüft die Zellmittelpunkte der Einwohnerdatei und die vollständige INSPIRE-ID der Altersdatei. Beide Stichtage verwenden dasselbe Stadtgrenzraster und dieselben ganz dargestellten Randzellen. [Destatis – Gitterdaten der Zensus 2011 und 2022](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_publikationen.html)
+
+| Merkmal | 2011 mit Zahlenwert | Mit Zahlenwert an beiden Stichtagen |
+|---|---:|---:|
+| Einwohnerzahl | 4.186 | 3.924 |
+| Unter 18 Jahre | 2.890 | 2.380 |
+| 18–29 Jahre | 2.827 | 2.257 |
+| 30–49 Jahre | 3.504 | 2.955 |
+| 50–64 Jahre | 3.232 | 2.832 |
+| 65 Jahre und älter | 3.151 | 2.790 |
+
+Die Altersklassen entsprechen dem amtlichen Merkmal `ALTER_KURZ` (Codes 1 bis 5). Die Karten vergleichen veröffentlichte absolute Personenzahlen. Die Differenz ist 2022 minus 2011 und wird nur für Zellen mit zwei numerischen Quellwerten berechnet. Die Einzelkarten verwenden dieselbe Skala für beide Jahre. Die Veränderungskarte hat symmetrische Farbklassen für Abnahmen und Zunahmen sowie eine eigene Klasse für null. Für das Durchschnittsalter ergibt sich aus den verfügbaren 2011er Altersklassen kein exakter 100-m-Wert.
+
+Der 2011er Bevölkerungswert `-1` bedeutet „unbewohnt oder geheim zu halten“. Bei Altersangaben bewahrt die Pipeline das Qualitätskennzeichen und unterdrückt gesperrte Werte. Ein fehlender Kategorien-Eintrag erhält keine Schätzung. Die Darstellung hält auch das 2022er Strichzeichen getrennt. Das alte Datenangebot und die 2022er Veröffentlichung verwenden verschiedene Geheimhaltungsverfahren. Kleine Unterschiede können durch diesen Methodenwechsel beeinflusst sein. [Destatis – Vergleichbarkeit](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/Methoden/vergleichbarkeit.html) · [Destatis – Geheimhaltung](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/Methoden/geheimhaltung.html)
+
+Die Faktentabelle speichert beide Originalstände mit getrennten Stichtagen und Prüfsummen. Der Webexport enthält zusätzlich die berechneten Differenzen und beide Qualitätsstatus. Der PNG-Export nennt beide Datensätze, Stichtage und die verwendete Skala.
 
 ## Abnahmekriterien für Version 0.1
 

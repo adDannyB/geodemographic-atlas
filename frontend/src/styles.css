@@ -158,3 +158,13 @@ dialog section { border-top: 1px solid var(--border); margin-top: 12px; padding-
   .bivariate table { border-spacing: 2px; }
   .bivariate th { font-size: 9px; }
 }
+
+.history-controls .themes button { flex: 1 1 auto; }
+.history-note { color: var(--muted); font-size: 11px; margin-top: 7px; }
+.change-scale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; padding: 0; margin: 9px 0; list-style: none; }
+.change-scale li { display: flex; align-items: center; gap: 5px; font-size: 11px; white-space: nowrap; }
+.change-scale i { width: 15px; height: 10px; border-radius: 2px; flex: none; }
+@media (max-width: 760px) {
+  .history-controls { grid-column: 1 / -1; }
+  .change-scale { grid-template-columns: 1fr; }
+}

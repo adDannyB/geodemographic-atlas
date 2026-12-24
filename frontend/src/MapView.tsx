@@ -4,7 +4,8 @@ import { Download, LocateFixed } from 'lucide-react'
 import type { Cell, MapData, OsmLayer, Theme } from './data'
 import type { AreaSelection } from './AreaExplorer'
 import { addAreaLayers, areaFill, osmLayerId, poiPopup, updateSpatialLayers } from './spatialLayers'
-import { bivariateColor, extrusionHeight, heightIndicator, noValue, singleColor, type ViewMode } from './visualization'
+import { bivariateColor, changeScale, extrusionHeight, heightIndicator, historyProperty, noValue, singleColor, type ViewMode } from './visualization'
+import type { HistorySelection } from './HistoryControls'
 import { saveMapPng } from './mapExport'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -16,6 +17,7 @@ type Props = {
   indicator: string
   secondary: string
   mode: ViewMode
+  history: HistorySelection
   opacity: number
   grid: boolean
   theme: Theme
@@ -43,15 +45,20 @@ function hasBasemap(map: Map) {
 
 function updateLayers(map: Map, options: Props) {
   if (!map.getLayer('atlas-fill')) return
-  const { indicator, secondary, mode, opacity, grid, theme, selected } = options
-  const indicators = options.data.catalog.indicators
+  const { indicator, secondary, mode, history, opacity, grid, theme, selected } = options
+  const catalog = options.data.catalog
+  const indicators = catalog.indicators
+  const property = mode === 'history' ? historyProperty(history.indicator, history.layer) : indicator
+  const visual = mode === 'history' ? indicators[history.indicator] : indicators[indicator]
+  const historyScale = mode === 'history' && history.layer === 'change'
+    ? changeScale(catalog.history!.indicators[history.indicator]) : visual
   const colors = mode === 'bivariate' ? bivariateColor(indicator, secondary, indicators) :
-    singleColor(indicator, indicators[indicator])
+    singleColor(property, historyScale)
   const noColor: ExpressionSpecification = mode === 'bivariate'
-    ? ['any', noValue(indicator), noValue(secondary)] : noValue(indicator)
+    ? ['any', noValue(indicator), noValue(secondary)] : noValue(property)
   map.setPaintProperty('atlas-fill', 'fill-color', colors)
   map.setPaintProperty('atlas-fill', 'fill-opacity', [
-    'case', noColor, opacity * (mode === 'bivariate' ? .2 : .12), opacity,
+    'case', noColor, opacity * (mode === 'bivariate' || mode === 'history' ? .2 : .12), opacity,
   ])
   map.setLayoutProperty('atlas-extrusion', 'visibility', mode === '3d' ? 'visible' : 'none')
   if (mode === '3d') {

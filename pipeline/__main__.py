@@ -8,6 +8,7 @@ import yaml
 
 from .export import write_spatial_web, write_web
 from .grid import build_grid
+from .history import acquire_history, add_comparison
 from .ingestion import acquire
 from .osm import read_osm
 from .profiles import build_profiles, read_areas, write_spatial_mart
@@ -43,7 +44,12 @@ def run(root, region_id, offline=False):
             observations[indicator] = values
         print(f"{dataset}: {len(next(iter(dataset_values.values()))):,} Quellzeilen")
     processed = root / "data/processed" / region_id
-    cells = write_mart(processed, grid, boundary, region, sources, observations, census["reference_date"])
+    historical = read_yaml(root / "config/sources/zensus2011.yaml")
+    historical_sources, historical_values = acquire_history(historical, raw, grid, offline, sources)
+    cells = write_mart(processed, grid, boundary, region, [
+        (sources, observations), (historical_sources, historical_values),
+    ])
+    cells, comparison = add_comparison(cells, historical_sources, historical_values)
     catalog = {
         "schema_version": 2,
         "region": {key: region[key] for key in ("region_id", "name", "ags")},
@@ -53,6 +59,7 @@ def run(root, region_id, offline=False):
         "indicators": sources,
         "boundary": boundary_source,
         "basemaps": read_yaml(root / "config/sources/openstreetmap.yaml"),
+        "history": {"indicators": comparison, "methodology_url": historical["methodology_url"]},
     }
     output = root / "frontend/public/atlas"
     if "areas" in region and "osm" in region:

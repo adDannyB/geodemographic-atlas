@@ -4,7 +4,7 @@ Der Atlas zeigt amtliche Zensus-2022-Ergebnisse auf dem 100-m-INSPIRE-Raster der
 
 ## Lokal starten
 
-Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 227 MB Rohdaten von Destatis, der Stadt Osnabrück und dem BBBike-OSM-Download. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
+Voraussetzungen sind Python 3.12, Node.js ab 22.12, npm und ein Browser mit WebGL. Der erste Lauf benötigt Internetzugang für Abhängigkeiten und rund 667 MB Rohdaten von Destatis, der Stadt Osnabrück und dem BBBike-OSM-Download. Die Grundkarte lädt OpenStreetMap-basierte Vektorkacheln von OpenFreeMap.
 
 ```bash
 python3.12 -m venv .venv
@@ -21,6 +21,7 @@ npm run dev
 
 - **3D** zeichnet pro Rasterzelle eine Säule mit 2 m Kartenhöhe je veröffentlichter Person. Das gewählte Merkmal bestimmt die Farbe. Neigung und Drehung lassen sich über die Kartenregler oder direkt auf der Karte steuern.
 - **Bivariat** kombiniert zwei verschiedene Merkmale. Die 3×3-Legende ordnet X horizontal und Y vertikal an. Grau kennzeichnet eine Zelle, für die mindestens einer der beiden Zahlenwerte fehlt oder uneindeutig ist.
+- **Zeitvergleich** zeigt Einwohnerzahl und fünf Altersgruppen für 2011, für 2022 oder als Differenz auf denselben 100-m-Zellen. Ein Zellklick zeigt beide Stichtage und die Veränderung. Die Legende und die Abdeckungsangabe unterscheiden fehlende Vergleichswerte von einer Veränderung um null.
 - **PNG exportieren** speichert den aktuellen Kartenausschnitt mit der passenden Legende, den Quellen der sichtbaren Ebenen und ihren Datenständen. In 3D bleibt die gewählte Perspektive im Bild erhalten.
 
 ## Prüfen

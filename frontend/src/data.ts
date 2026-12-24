@@ -29,6 +29,16 @@ export type Indicator = Source & {
   palette: string[]
 }
 export type Cell = { grid_id: string; area_share: number } & Record<string, string | number | null>
+export type HistoryIndicator = {
+  historical: Source & {
+    title: string
+    reference_date: string
+    release: string
+    positive_breaks: [number, number]
+  }
+  historical_count: number
+  paired_count: number
+}
 export type CensusSummary = { value: number | null; published: number; uncertain: number }
 export type AreaProfile = {
   area_id: string
@@ -50,6 +60,7 @@ export type Atlas = {
   indicators: Record<string, Indicator>
   boundary: Source
   basemaps: Record<Theme, string>
+  history?: { indicators: Record<string, HistoryIndicator>; methodology_url: string }
   spatial?: {
     areas: Record<AreaLevel, Source & { label: string }>
     osm: Source & { snapshot: string }
@@ -95,4 +106,5 @@ export const statusLabels: Record<string, string> = {
   suppressed: 'Geheim gehalten',
   uncertain: 'Statistisch unsicher',
   zero_or_perturbed: 'Genau null oder auf null geändert',
+  uninhabited_or_suppressed: 'Unbewohnt oder geheim zu halten',
 }
