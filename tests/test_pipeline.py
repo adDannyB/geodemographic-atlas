@@ -204,6 +204,35 @@ def test_real_import_and_repeatability(tmp_path):
     assert (sample["historical_age_under_18"], sample["age_under_18"], sample["change_age_under_18"]) == (3, 12, 9)
     assert historical.quality_status.eq("uninhabited_or_suppressed").sum() == 8259
 
+    typology = json.loads(first["catalog.json"])["typology"]
+    assignments = pd.read_parquet(mart / "typology_assignments.parquet").set_index("grid_id")
+    assert set(assignments.index) == set(grid.grid_id)
+    assert assignments.index.is_unique
+    inputs = facts[facts.indicator_id.isin(typology["features"])].pivot(
+        index="grid_id", columns="indicator_id", values="value",
+    )
+    expected_cells = inputs.dropna().loc[lambda values: values.population.ge(typology["min_population"])]
+    assigned = assignments.typology_id.dropna()
+    assert len(assigned) == typology["classified_cells"] == 2652
+    assert set(assigned.index) == set(expected_cells.index)
+    assert {cell: props["typology_id"] for cell, props in web_cells.items() if "typology_id" in props} == assigned.to_dict()
+    assert assignments.typology_status.eq("below_threshold").sum() == typology["small_cells"]
+    assert assignments.typology_status.eq("missing").sum() == typology["missing_cells"]
+    assert len(typology["profiles"]) == 2
+    for profile in typology["profiles"]:
+        members = assigned[assigned.eq(profile["id"])].index
+        assert len(members) == profile["cells"]
+        metrics = expected_cells.loc[members].median().round(2)
+        assert profile["median"] == metrics.to_dict()
+    validation = typology["validation"]
+    assert {item["k"] for item in validation["candidates"]} == {2, 3, 4, 5, 6}
+    assert validation["selected"]["silhouette"] == max(
+        item["silhouette"] for item in validation["candidates"] if item["accepted"]
+    )
+    assert validation["selected"]["median_spatial_ari"] > .9
+    assert validation["clean_ari"] > .75
+    assert validation["neighborhood"]["same_type"] > validation["neighborhood"]["random_expected"]
+
     areas = gpd.read_parquet(mart / "dim_areas.parquet")
     profiles = json.loads(first["profiles.json"])
     assert areas.groupby("level").size().to_dict() == {"districts": 118, "neighborhoods": 23}

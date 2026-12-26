@@ -6,6 +6,7 @@ import { MapView } from './MapView'
 import { AreaExplorer, noArea } from './AreaExplorer'
 import { BivariateLegend, HeightLegend, ModePicker } from './VisualizationControls'
 import { ChangeLegend, HistoryControls, HistoryDetails, type HistorySelection } from './HistoryControls'
+import { TypologyDetails, TypologyLegend } from './TypologyControls'
 import { heightIndicator, type ViewMode } from './visualization'
 import '@fontsource/dm-sans/400.css'
 import '@fontsource/dm-sans/500.css'
@@ -85,6 +86,7 @@ function AtlasView({ data }: { data: MapData }) {
   const { catalog } = data
   const [indicator, setIndicator] = useState(Object.keys(catalog.indicators)[0])
   const [mode, setMode] = useState<ViewMode>('flat')
+  const [activeType, setActiveType] = useState<string | null>(null)
   const [history, setHistory] = useState<HistorySelection>({
     indicator: Object.keys(catalog.history?.indicators ?? {})[0] ?? 'population', layer: 'change',
   })
@@ -115,6 +117,7 @@ function AtlasView({ data }: { data: MapData }) {
   )).values()]
   const historical = catalog.history?.indicators[history.indicator]
   const compare = mode === 'history' && historical
+  const typology = mode === 'typology' ? catalog.typology : undefined
 
   return <div className="app">
     <header className="header">
@@ -131,9 +134,12 @@ function AtlasView({ data }: { data: MapData }) {
           <div className="eyebrow"><span /> Zensus im Raster</div>
           <h1>{catalog.region.name}</h1>
           <p>100 × 100 m <span>·</span> {number.format(catalog.cell_count)} Rasterzellen</p>
-          <ModePicker value={mode} history={Boolean(historical)} onChange={setMode} />
+          <ModePicker value={mode} history={Boolean(historical)} typology={Boolean(catalog.typology)} onChange={setMode} />
         </div>
-        {compare ? <HistoryControls catalog={catalog} value={history} onChange={setHistory} /> :
+        {typology ? <TypologyLegend data={typology} total={catalog.cell_count} active={activeType} onChange={id => {
+          setActiveType(id)
+          setSelected(null)
+        }} /> : compare ? <HistoryControls catalog={catalog} value={history} onChange={setHistory} /> :
         <section className="indicators" aria-label="Merkmale">
           <h2>Merkmal</h2>
           {mode === 'bivariate' ? <>
@@ -169,14 +175,16 @@ function AtlasView({ data }: { data: MapData }) {
             </select>}
           </>}
         </section>}
-        {compare ? (history.layer === 'change' ? <ChangeLegend catalog={catalog} value={history} /> :
+        {!typology && (compare ? (history.layer === 'change' ? <ChangeLegend catalog={catalog} value={history} /> :
           <Legend indicator={{
             ...catalog.indicators[history.indicator],
             ...(history.layer === '2011' ? { numeric_count: historical.historical_count, zero_marker: true } : {}),
           }} />) : mode === 'bivariate' ? <BivariateLegend x={active} y={catalog.indicators[secondaryId]} /> : <>
           <Legend indicator={active} />
           {mode === '3d' && <HeightLegend />}
-        </>}
+        </>)}
+        {!areas.level && typology && <TypologyDetails catalog={catalog} cell={selected} active={activeType}
+          onClear={() => setSelected(null)} />}
         <section className="display" aria-label="Darstellung">
           <h2>Darstellung</h2>
           <label className="control-row" htmlFor="transparency">Transparenz <output>{Math.round((1 - opacity) * 100)} %</output></label>
@@ -190,7 +198,7 @@ function AtlasView({ data }: { data: MapData }) {
             <button aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}><Moon size={15} /> Dunkel</button>
           </div>
         </section>
-        {!areas.level && (compare ? <HistoryDetails catalog={catalog} value={history} cell={selected}
+        {!areas.level && !typology && (compare ? <HistoryDetails catalog={catalog} value={history} cell={selected}
           onClear={() => setSelected(null)} /> :
           <Details selected={selected} indicators={catalog.indicators} activeId={indicator} mode={mode}
             secondary={secondaryId} onClose={() => setSelected(null)} />)}
@@ -208,7 +216,7 @@ function AtlasView({ data }: { data: MapData }) {
         </section>}
         <AreaExplorer data={data} value={areas} onChange={setAreas} />
       </aside>
-      <MapView data={data} indicator={indicator} secondary={secondaryId} mode={mode} history={history}
+      <MapView data={data} indicator={indicator} secondary={secondaryId} mode={mode} history={history} activeType={activeType}
         opacity={opacity} grid={grid} theme={theme}
         selected={selected} onSelect={setSelected} areas={areas} osm={osm}
         onAreaSelect={primary => setAreas(current => ({

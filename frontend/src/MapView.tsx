@@ -4,7 +4,7 @@ import { Download, LocateFixed } from 'lucide-react'
 import type { Cell, MapData, OsmLayer, Theme } from './data'
 import type { AreaSelection } from './AreaExplorer'
 import { addAreaLayers, areaFill, osmLayerId, poiPopup, updateSpatialLayers } from './spatialLayers'
-import { bivariateColor, changeScale, extrusionHeight, heightIndicator, historyProperty, noValue, singleColor, type ViewMode } from './visualization'
+import { bivariateColor, changeScale, extrusionHeight, heightIndicator, historyProperty, noValue, singleColor, typologyColor, type ViewMode } from './visualization'
 import type { HistorySelection } from './HistoryControls'
 import { saveMapPng } from './mapExport'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
@@ -18,6 +18,7 @@ type Props = {
   secondary: string
   mode: ViewMode
   history: HistorySelection
+  activeType: string | null
   opacity: number
   grid: boolean
   theme: Theme
@@ -45,20 +46,23 @@ function hasBasemap(map: Map) {
 
 function updateLayers(map: Map, options: Props) {
   if (!map.getLayer('atlas-fill')) return
-  const { indicator, secondary, mode, history, opacity, grid, theme, selected } = options
+  const { indicator, secondary, mode, history, opacity, grid, theme, selected, activeType } = options
   const catalog = options.data.catalog
   const indicators = catalog.indicators
-  const property = mode === 'history' ? historyProperty(history.indicator, history.layer) : indicator
+  const typology = mode === 'typology' ? catalog.typology : undefined
+  const property = typology ? 'typology_id' : mode === 'history' ? historyProperty(history.indicator, history.layer) : indicator
   const visual = mode === 'history' ? indicators[history.indicator] : indicators[indicator]
   const historyScale = mode === 'history' && history.layer === 'change'
     ? changeScale(catalog.history!.indicators[history.indicator]) : visual
-  const colors = mode === 'bivariate' ? bivariateColor(indicator, secondary, indicators) :
+  const colors = typology ? typologyColor(typology) : mode === 'bivariate' ? bivariateColor(indicator, secondary, indicators) :
     singleColor(property, historyScale)
   const noColor: ExpressionSpecification = mode === 'bivariate'
     ? ['any', noValue(indicator), noValue(secondary)] : noValue(property)
   map.setPaintProperty('atlas-fill', 'fill-color', colors)
+  const reduced: ExpressionSpecification = typology && activeType
+    ? ['!=', ['get', 'typology_id'], activeType] : noColor
   map.setPaintProperty('atlas-fill', 'fill-opacity', [
-    'case', noColor, opacity * (mode === 'bivariate' || mode === 'history' ? .2 : .12), opacity,
+    'case', reduced, opacity * (mode === 'flat' || mode === '3d' ? .12 : .2), opacity,
   ])
   map.setLayoutProperty('atlas-extrusion', 'visibility', mode === '3d' ? 'visible' : 'none')
   if (mode === '3d') {

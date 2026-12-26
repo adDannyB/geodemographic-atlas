@@ -94,7 +94,7 @@ Die Browserabnahme prüft Kamera und Zellabfrage in 3D, Kombination und Wechsel 
 ## Nachfolgender Ausbau
 
 - Historische Zensus-Daten und vergleichbare Zeitstände integrieren. Für Osnabrück umgesetzt.
-- Geodemografische Clusteranalyse durchführen und validieren.
+- Geodemografische Clusteranalyse durchführen und validieren. Für Osnabrück umgesetzt.
 - Weitere Regionen als Konfiguration ergänzen.
 - Raumbezogene Kachelung und PMTiles erproben.
 - Bei Bedarf API, automatisierte Datenaktualisierung und Hosting ergänzen.
@@ -119,6 +119,23 @@ Die Altersklassen entsprechen dem amtlichen Merkmal `ALTER_KURZ` (Codes 1 bis 5)
 Der 2011er Bevölkerungswert `-1` bedeutet „unbewohnt oder geheim zu halten“. Bei Altersangaben bewahrt die Pipeline das Qualitätskennzeichen und unterdrückt gesperrte Werte. Ein fehlender Kategorien-Eintrag erhält keine Schätzung. Die Darstellung hält auch das 2022er Strichzeichen getrennt. Das alte Datenangebot und die 2022er Veröffentlichung verwenden verschiedene Geheimhaltungsverfahren. Kleine Unterschiede können durch diesen Methodenwechsel beeinflusst sein. [Destatis – Vergleichbarkeit](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/Methoden/vergleichbarkeit.html) · [Destatis – Geheimhaltung](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/Methoden/geheimhaltung.html)
 
 Die Faktentabelle speichert beide Originalstände mit getrennten Stichtagen und Prüfsummen. Der Webexport enthält zusätzlich die berechneten Differenzen und beide Qualitätsstatus. Der PNG-Export nennt beide Datensätze, Stichtage und die verwendete Skala.
+
+### Geodemografische Typologie für Osnabrück
+
+Die Typologie nutzt vier veröffentlichte Zensus-2022-Merkmale auf dem amtlichen 100-m-Raster. Einwohnerzahl beschreibt die Belegung der gleich großen Zellen, Durchschnittsalter die Altersstruktur, durchschnittliche Haushaltsgröße den Haushaltszuschnitt und mittlere Wohnfläche je Wohnung die Wohnstruktur. Die Einwohnerzahl wird mit `log1p` transformiert, um sehr hohe Zellwerte abzuschwächen. Alle vier Eingaben werden anschließend z-standardisiert und gleich gewichtet. Die Typen beschreiben Rasterzellen. [Destatis – Zensus-2022-Gitterdaten](https://www.destatis.de/DE/Themen/Gesellschaft-Umwelt/Bevoelkerung/Zensus2022/_publikationen.html) · [scikit-learn – Clustering](https://scikit-learn.org/stable/modules/clustering)
+
+Die Karte typisiert 2.652 von 12.445 Zellen. Für jede typisierte Zelle liegen alle vier Zahlenwerte und mindestens 20 veröffentlichte Einwohner vor. 1.469 Zellen fallen unter diese Mindestbesetzung. Bei weiteren 8.324 Zellen fehlen Zahlenwerte. Fehlende und unterdrückte Werte werden nicht imputiert. Numerische Werte mit amtlichem Unsicherheitsvermerk sind zulässig und im Profil sichtbar. Bei der Vorprüfung mit mindestens zehn Einwohnern sank beim vollständigen Ausschluss unsicherer Eingaben die Übereinstimmung der bevorzugten Lösung auf einen ARI von 0,514. Die Mindestbesetzung von 20 verringert diese Empfindlichkeit und schließt dünner besetzte Zellen von der Darstellung aus.
+
+| Gebietstyp | Zellen | Einwohner | Durchschnittsalter in Jahren | Personen pro Haushalt | Wohnfläche je Wohnung in m² |
+|---|---:|---:|---:|---:|---:|
+| Größere Wohnungen · Weniger Einwohner | 1.389 | 33 | 45,26 | 2,22 | 113,42 |
+| Kleinere Wohnungen · Mehr Einwohner | 1.263 | 71 | 40,22 | 1,74 | 74,19 |
+
+Die Profilwerte sind Mediane der veröffentlichten Zellwerte. Die Namen leiten sich aus den zwei Merkmalen ab, bei denen der standardisierte Mittelpunkt des Typs am stärksten vom Mittel der typisierten Zellen abweicht. Die räumliche Lage fließt nicht in die Modellmerkmale ein.
+
+**Modellprüfung.** Verglichen wurden K-Means-Modelle mit zwei bis sechs Clustern und festem Zufallsstart. Die Auswahl maximiert die Silhouette unter einer Mindestgröße von 7 % je Typ und einem räumlichen ARI-Median von mindestens 0,70. Für jeden von zwölf Holdouts wurden rund 20 % der 1-km-Blöcke zurückgehalten. Standardisierung und K-Means wurden auf den verbleibenden Blöcken neu angepasst. Der ARI misst die Übereinstimmung der Vorhersagen für zurückgehaltene Zellen mit deren Zuordnungen im Gesamtmodell. Die Zwei-Typen-Lösung hat eine Silhouette von 0,3054 und einen räumlichen ARI-Median von 0,9708. Das Minimum über die zwölf Holdouts beträgt 0,8738. Ein erneuter Fit auf 2.353 Zellen ohne Unsicherheitskennzeichen erreicht dort einen ARI von 0,8109. Trotz dieser Stabilität überlappen sich die Typen in ihren Merkmalen. Die Werte prüfen die interne Modellstabilität. [scikit-learn – Silhouette](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.silhouette_score.html) · [scikit-learn – Adjusted Rand Index](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.adjusted_rand_score.html)
+
+Von 3.911 horizontalen und vertikalen Nachbarpaaren klassifizierter Zellen haben 76,9 % denselben Typ. Bei zufälliger Verteilung derselben Typengrößen wären 50,1 % zu erwarten. Die Zuordnungen stehen in `typology_assignments.parquet`, die Profile und Prüfwerte im Webkatalog. Der Browser zeigt die farbige Typologiekarte, hervorgehobene Typen, Zellprofile, Ausschlussgründe und einen PNG-Export mit Quellen.
 
 ## Abnahmekriterien für Version 0.1
 

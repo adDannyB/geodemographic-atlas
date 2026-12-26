@@ -1,8 +1,10 @@
 import type { ExpressionSpecification } from 'maplibre-gl'
-import { number, type HistoryIndicator, type Indicator } from './data'
+import { number, type HistoryIndicator, type Indicator, type Typology } from './data'
 
-export type ViewMode = 'flat' | '3d' | 'bivariate' | 'history'
-export const modeLabels: Record<ViewMode, string> = { flat: '2D', '3d': '3D', bivariate: 'Bivariat', history: 'Zeitvergleich' }
+export type ViewMode = 'flat' | '3d' | 'bivariate' | 'history' | 'typology'
+export const modeLabels: Record<ViewMode, string> = {
+  flat: '2D', '3d': '3D', bivariate: 'Bivariat', history: 'Zeitvergleich', typology: 'Typologie',
+}
 export type HistoryLayer = 'change' | '2011' | '2022'
 export const historyLabels: Record<HistoryLayer, string> = { change: 'Veränderung', '2011': '2011', '2022': '2022' }
 export const signedNumber = new Intl.NumberFormat('de-DE', { signDisplay: 'exceptZero' })
@@ -65,6 +67,12 @@ export function changeScale(entry: HistoryIndicator) {
       interval(1, low - 1), interval(low, high - 1), `≥ ${signedNumber.format(high)}`,
     ],
   }
+}
+
+export function typologyColor(typology: Typology): ExpressionSpecification {
+  const [first, ...others] = typology.profiles
+  return ['match', ['get', 'typology_id'], first.id, first.color,
+    ...others.flatMap(type => [type.id, type.color]), noValueColor]
 }
 
 export function bivariateColor(x: string, y: string, indicators: Record<string, Indicator>): ExpressionSpecification {

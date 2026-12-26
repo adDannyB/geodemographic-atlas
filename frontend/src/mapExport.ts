@@ -13,6 +13,7 @@ type ExportOptions = {
   indicator: string
   secondary: string
   history: HistorySelection
+  activeType: string | null
   basemapReady: boolean
   areas: AreaSelection
   osm: OsmLayer[]
@@ -38,7 +39,8 @@ function waitForFrame<T>(map: Map, event: 'idle' | 'render', action: () => T) {
 }
 
 function exportLayout(context: CanvasRenderingContext2D, width: number, options: ExportOptions, draw: boolean) {
-  const { data: { catalog, spatial }, mode, indicator, secondary, history, areas, osm, basemapReady } = options
+  const { data: { catalog, spatial }, mode, indicator, secondary, history, activeType, areas, osm, basemapReady } = options
+  const typology = mode === 'typology' ? catalog.typology : undefined
   const historical = mode === 'history' ? catalog.history?.indicators[history.indicator] : undefined
   const x = catalog.indicators[historical ? history.indicator : indicator]
   const y = catalog.indicators[secondary]
@@ -81,7 +83,7 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
     header() {
       cursor = 16
       text(`${catalog.region.name} · ${modeLabels[mode]}`, 28, true, '#f2f6ec')
-      text(historical ? `${x.label} · ${historyLabels[history.layer]} (2011 → 2022)` :
+      text(typology ? 'Gebietstypen aus vier Zensusmerkmalen' : historical ? `${x.label} · ${historyLabels[history.layer]} (2011 → 2022)` :
         mode === 'bivariate' ? `${x.label} × ${y.label}` : x.label, 16, true)
       text(`GeoDemographic Atlas · INSPIRE-Raster ${catalog.resolution_m} × ${catalog.resolution_m} m`)
       return cursor + 14
@@ -89,7 +91,15 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
     footer(mapBottom: number) {
       cursor = mapBottom + 18
       text('Farblegende', 16, true, '#f2f6ec')
-      if (mode === 'bivariate') {
+      if (typology) {
+        for (const profile of typology.profiles) {
+          text(`${profile.label} · ${profile.cells.toLocaleString('de-DE')} Zellen`)
+          swatch(profile.color, width - margin - 14, cursor - 15, 14, 11)
+        }
+        text(`Grau · unvollständige Werte oder unter ${typology.min_population} veröffentlichte Einwohner`)
+        const focus = typology.profiles.find(profile => profile.id === activeType)
+        if (focus) text(`Hervorgehoben · ${focus.label}`)
+      } else if (mode === 'bivariate') {
         text(`Y ↑ ${y.label} (${y.unit})`)
         const xLabels = rangeLabels(bivariateBreaks(x))
         const yLabels = rangeLabels(bivariateBreaks(y))
@@ -140,7 +150,12 @@ function exportLayout(context: CanvasRenderingContext2D, width: number, options:
 
       cursor += 7
       text('Quellen und Datenstand', 16, true, '#f2f6ec')
-      if (historical) {
+      if (typology) {
+        const entries = typology.features.map(id => catalog.indicators[id])
+        text(`Zensusstichtag ${date(typology.reference_date)} · ${entries[0].attribution} · ${entries[0].license}`, 13)
+        entries.forEach(entry => text(`${entry.label} · Veröffentlichung ${entry.release ?? 'laut Quellenkatalog'}`, 13))
+        text(`Modellierte Rastertypen · K-Means, k=${typology.validation.selected.k}`, 13)
+      } else if (historical) {
         const before = historical.historical
         text(`Zensusstichtage ${date(before.reference_date)} und ${date(x.reference_date)}`, 13)
         text(`${before.attribution} · ${before.title} · Veröffentlichung ${before.release} · ${before.license}`, 13)
@@ -210,7 +225,7 @@ export async function saveMapPng(map: Map, getOptions: () => ExportOptions) {
   const link = document.createElement('a')
   const { data, mode, indicator, secondary, history } = options
   const pair = mode === 'bivariate' ? `-${secondary}` : ''
-  const layer = mode === 'history' ? `${history.indicator}-${history.layer}` : `${indicator}${pair}`
+  const layer = mode === 'typology' ? '2022' : mode === 'history' ? `${history.indicator}-${history.layer}` : `${indicator}${pair}`
   link.download = `atlas-${data.catalog.region.ags}-${mode}-${layer}.png`
   link.href = url
   link.click()

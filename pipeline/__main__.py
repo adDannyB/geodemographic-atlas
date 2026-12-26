@@ -13,6 +13,7 @@ from .ingestion import acquire
 from .osm import read_osm
 from .profiles import build_profiles, read_areas, write_spatial_mart
 from .storage import write_mart
+from .typology import fit_typology
 from .zensus import load_observations
 
 
@@ -62,6 +63,15 @@ def run(root, region_id, offline=False):
         "history": {"indicators": comparison, "methodology_url": historical["methodology_url"]},
     }
     output = root / "frontend/public/atlas"
+    if "typology" in region:
+        inputs = cells.merge(grid[["grid_id", "easting", "northing"]], on="grid_id", validate="one_to_one")
+        assignments, typology = fit_typology(inputs, region["typology"], sources)
+        assignments.assign(reference_date=census["reference_date"]).to_parquet(
+            processed / "typology_assignments.parquet", index=False,
+        )
+        cells = cells.merge(assignments, on="grid_id", validate="one_to_one")
+        catalog["typology"] = typology
+        print(f"{len(typology['profiles'])} Gebietstypen, {typology['classified_cells']:,} klassifizierte Zellen")
     if "areas" in region and "osm" in region:
         areas, area_sources = {}, {}
         city_attribution = {key: boundary_source[key] for key in ("license", "license_url")}

@@ -22,6 +22,7 @@ npm run dev
 - **3D** zeichnet pro Rasterzelle eine Säule mit 2 m Kartenhöhe je veröffentlichter Person. Das gewählte Merkmal bestimmt die Farbe. Neigung und Drehung lassen sich über die Kartenregler oder direkt auf der Karte steuern.
 - **Bivariat** kombiniert zwei verschiedene Merkmale. Die 3×3-Legende ordnet X horizontal und Y vertikal an. Grau kennzeichnet eine Zelle, für die mindestens einer der beiden Zahlenwerte fehlt oder uneindeutig ist.
 - **Zeitvergleich** zeigt Einwohnerzahl und fünf Altersgruppen für 2011, für 2022 oder als Differenz auf denselben 100-m-Zellen. Ein Zellklick zeigt beide Stichtage und die Veränderung. Die Legende und die Abdeckungsangabe unterscheiden fehlende Vergleichswerte von einer Veränderung um null.
+- **Typologie** zeigt modellierte Gebietstypen aus vier Zensusmerkmalen von 2022. Wähle einen Typ in der Legende, um ihn auf der Karte hervorzuheben und sein Profil zu sehen. Ein Zellklick zeigt die Werte der Zelle neben den Medianen ihres Typs und aller typisierten Rasterzellen.
 - **PNG exportieren** speichert den aktuellen Kartenausschnitt mit der passenden Legende, den Quellen der sichtbaren Ebenen und ihren Datenständen. In 3D bleibt die gewählte Perspektive im Bild erhalten.
 
 ## Prüfen

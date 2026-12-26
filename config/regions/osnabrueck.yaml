@@ -38,3 +38,25 @@ osm:
   attribution: © OpenStreetMap-Mitwirkende, Stadtauszug von BBBike
   license: Open Database License 1.0 (ODbL)
   license_url: https://www.openstreetmap.org/copyright
+typology:
+  min_population: 20
+  candidates: [2, 3, 4, 5, 6]
+  min_cluster_share: 0.07
+  min_spatial_ari: 0.70
+  seed: 42
+  block_size_m: 1000
+  spatial_repeats: 12
+  features:
+    population:
+      transform: log1p
+      lower: Weniger Einwohner
+      higher: Mehr Einwohner
+    average_age:
+      lower: Niedrigeres Durchschnittsalter
+      higher: Höheres Durchschnittsalter
+    average_household_size:
+      lower: Kleinere Haushalte
+      higher: Größere Haushalte
+    dwelling_area:
+      lower: Kleinere Wohnungen
+      higher: Größere Wohnungen

@@ -29,6 +29,42 @@ export type Indicator = Source & {
   palette: string[]
 }
 export type Cell = { grid_id: string; area_share: number } & Record<string, string | number | null>
+export type TypeProfile = {
+  id: string
+  label: string
+  color: string
+  cells: number
+  uncertain_cells: number
+  median: Record<string, number>
+}
+type ModelCheck = {
+  k: number
+  silhouette: number
+  median_spatial_ari: number
+  min_spatial_ari: number
+  min_share: number
+  accepted: boolean
+}
+export type Typology = {
+  reference_date: string
+  features: string[]
+  min_population: number
+  classified_cells: number
+  missing_cells: number
+  small_cells: number
+  median: Record<string, number>
+  profiles: TypeProfile[]
+  validation: {
+    selected: ModelCheck
+    candidates: ModelCheck[]
+    spatial_repeats: number
+    block_size_m: number
+    blocks: number
+    clean_cells: number
+    clean_ari: number | null
+    neighborhood: { pairs: number; same_type: number | null; random_expected: number }
+  }
+}
 export type HistoryIndicator = {
   historical: Source & {
     title: string
@@ -61,6 +97,7 @@ export type Atlas = {
   boundary: Source
   basemaps: Record<Theme, string>
   history?: { indicators: Record<string, HistoryIndicator>; methodology_url: string }
+  typology?: Typology
   spatial?: {
     areas: Record<AreaLevel, Source & { label: string }>
     osm: Source & { snapshot: string }
